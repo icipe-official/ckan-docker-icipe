@@ -9,11 +9,11 @@
 {% endblock %}
 
 {% block header_site_navigation_tabs %}
-  <li><a href="https://data.icipe.org/">{{ _('Data resources') }}</a></li>
   {% set dataset_type = h.default_package_type() %}
   {% set org_type = h.default_group_type('organization') %}
   {% set group_type = h.default_group_type('group') %}
   {{ h.build_nav_main(
+      ('home.index', _('Data resources')),
       (dataset_type ~ '.search', _('Projects'), ["dataset", "resource"]),
       (org_type ~ '.index', _('Themes'), ['organization']),
       (group_type ~ '.index', _('Platforms'), ['group']),
