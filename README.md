@@ -172,10 +172,13 @@ After this step, CKAN should be running at `CKAN_SITE_URL` (by default https://l
 
 Use this mode if you are making code changes to CKAN and either creating new extensions or making code changes to existing extensions. This mode also uses the `.env` file for config options.
 
-For the icipe portal, a local `.env` is included with development-only credentials. Start CKAN together with PostgreSQL, Solr, Redis and DataPusher with:
+For the icipe portal, see [docs/local-development.md](docs/local-development.md) for the full local workflow. In short: `.env` is not committed, so create it from the template, build, and install the local extension before starting CKAN. The CKAN 2.11 dev image does not install `ckan/src` extensions on startup, so without `bin/install_src` CKAN fails with `PluginNotFoundException: Plugin 'icipecustomization' not found`.
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build
+bin/init            # creates .env from .env.example
+bin/compose build
+bin/install_src     # installs ckanext-icipecustomization
+bin/compose up -d
 ```
 
 Visit [http://localhost:5000](http://localhost:5000). The local administrator account is `ckan_admin` / `test1234`; change these values before exposing the service beyond local development.
