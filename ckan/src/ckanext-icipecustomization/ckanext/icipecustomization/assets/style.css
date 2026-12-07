@@ -1,5 +1,10 @@
 :root { --icipe-green: #166b45; --icipe-leaf: #78a22f; --icipe-forest: #104831; --icipe-sand: #f5f2e8; --icipe-ink: #19352b; }
 body { color: var(--icipe-ink); }
+/* Sticky footer: CKAN renders header, content wrapper and footer as flat <body> children with no height, so short pages left the footer mid screen. */
+body { display: flex; flex-direction: column; min-height: 100vh; }
+body > .main, body > .homepage, body > [role="main"] { flex: 1 0 auto; }
+body > .homepage { background: #eee url("/base/images/bg.png"); } /* same texture as .main, so the grown space is not white */
+body > .site-footer { flex-shrink: 0; margin-top: auto; }
 .masthead { background: var(--icipe-forest); border-bottom: 4px solid var(--icipe-leaf); }
 .masthead .navigation .nav-pills li a:hover, .masthead .navigation .nav-pills li.active a { background-color: var(--icipe-green); }
 .masthead .navigation .nav-pills li a { color: #fff; font-weight: 600; }
@@ -12,7 +17,7 @@ body { color: var(--icipe-ink); }
 .btn-primary { background-color: var(--icipe-green); border-color: var(--icipe-green); }
 .btn-primary:hover, .btn-primary:focus { background-color: var(--icipe-forest); border-color: var(--icipe-forest); }
 .account-masthead { background-color: #0b3525; }
-.site-footer { background: #0e3526; }
+.site-footer { background: #0e3526; color: #e3ecdc; } /* core sets no footer text color, so body ink (dark green) was inherited */
 .site-footer a { color: #d7e9a8; }
 .icipe-footer__title { color: #fff; font-size: 18px; font-weight: 700; margin-bottom: 6px; }
 .module-heading { border-left: 4px solid var(--icipe-leaf); color: var(--icipe-forest); }
