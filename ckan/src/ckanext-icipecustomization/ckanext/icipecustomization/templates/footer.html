@@ -1,14 +1,9 @@
 {% ckan_extends %}
 
 {% block footer_content %}
-  <div class="row">
-    <div class="col-md-8 footer-links icipe-footer">
-      <p class="icipe-footer__title">icipe Data Portal</p>
-      <p>Research data supporting healthier lives and sustainable livelihoods in Africa.</p>
-      <ul class="list-unstyled">
-        <li><a href="https://www.icipe.org/" target="_blank" rel="noopener">icipe.org</a></li>
-        <li><a href="{{ h.url_for('home.index') }}">Data resources</a></li>
-      </ul>
+  <div class="row icipe-footer">
+    <div class="col-md-8 icipe-footer__copyright">
+      <p>&copy; {{ h.icipe_current_year() }} International Centre of Insect Physiology and Ecology (ICIPE). All rights reserved.</p>
     </div>
     <div class="col-md-4 footer-lang">
       {% snippet "snippets/language_selector.html" %}

@@ -1,10 +1,17 @@
+import datetime
+
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 
 
+def icipe_current_year():
+    """Return the current year, used for the footer copyright line."""
+    return datetime.date.today().year
+
+
 class IcipecustomizationPlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigurer)
-    
+    plugins.implements(plugins.ITemplateHelpers)
 
     # IConfigurer
 
@@ -13,4 +20,7 @@ class IcipecustomizationPlugin(plugins.SingletonPlugin):
         toolkit.add_public_directory(config_, "public")
         toolkit.add_resource("assets", "icipecustomization")
 
-    
+    # ITemplateHelpers
+
+    def get_helpers(self):
+        return {"icipe_current_year": icipe_current_year}
