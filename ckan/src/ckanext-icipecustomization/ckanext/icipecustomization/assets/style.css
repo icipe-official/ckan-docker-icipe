@@ -13,7 +13,10 @@ body > .site-footer { flex-shrink: 0; margin-top: auto; }
 .icipe-brand__portal { border-left: 1px solid rgba(255,255,255,.45); color: #fff; font-size: 18px; font-weight: 600; letter-spacing: .04em; padding-left: 14px; text-transform: uppercase; }
 .homepage .hero { background-color: var(--icipe-forest); }
 .homepage .module-search .module-content { background-color: var(--icipe-sand); }
-.homepage .module-search .tags h3 { color: var(--icipe-forest); }
+/* Core sets .module-search text to white for its blue box; the box is sand here, so the heading needs dark text. */
+.homepage .module-search .search-form .heading { color: var(--icipe-forest); }
+/* The tags bar keeps core's dark blue background, so its heading needs light text. */
+.homepage .module-search .tags h3 { color: var(--icipe-sand); }
 .btn-primary { background-color: var(--icipe-green); border-color: var(--icipe-green); }
 .btn-primary:hover, .btn-primary:focus { background-color: var(--icipe-forest); border-color: var(--icipe-forest); }
 .account-masthead { background-color: #0b3525; }
