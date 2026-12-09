@@ -1,0 +1,12 @@
+{% ckan_extends %}
+
+{# Replace CKAN's 420x220 placeholder with an icipe photo (served from public/images/, 840x440 for sharp high-DPI display). #}
+
+{% block home_image_caption %}{{ _("Insect science in action: icipe research on show at Science Day 2026") }}{% endblock %}
+
+{% block home_image_content %}
+  <a class="media-image" href="{{ h.url_for('dataset.search') }}">
+    <img class="img-fluid" src="{{ h.url_for_static('/images/home-featured.jpg') }}" width="840" height="440"
+         alt="{{ _('An icipe researcher explains climate adaptation research to visitors at an exhibition stand') }}" />
+  </a>
+{% endblock %}
