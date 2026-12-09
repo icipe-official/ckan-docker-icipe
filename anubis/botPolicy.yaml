@@ -1,0 +1,7 @@
+# Anubis policy (spec 0001). Nginx only sends filtered searches
+# (tags, res_format, license_id, organization, groups) and Anubis's own
+# /.within.website/ paths here, so challenge everything it receives.
+bots:
+  - name: challenge-everything
+    path_regex: .*
+    action: CHALLENGE

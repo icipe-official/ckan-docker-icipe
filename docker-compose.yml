@@ -20,7 +20,29 @@ services:
       - "127.0.0.1:${NGINX_PORT_HOST}:${NGINX_PORT}"
       - "127.0.0.1:${NGINX_SSLPORT_HOST}:${NGINX_SSLPORT}"
     restart: unless-stopped
-    
+
+  # JavaScript challenge in front of filtered searches (spec 0001).
+  # Nginx routes them here; passed requests go back to nginx's internal,
+  # rate limited listener (8081). Stop this service to switch the
+  # challenge off: nginx then sends them to 8081 directly.
+  # No depends_on with nginx in either direction, on purpose.
+  anubis:
+    image: ghcr.io/techarohq/anubis:v1.28.2
+    networks:
+      - ckannet
+    environment:
+      BIND: ":8923"
+      TARGET: "http://nginx:8081"
+      DIFFICULTY: "4"
+      POLICY_FNAME: "/data/botPolicy.yaml"
+      ED25519_PRIVATE_KEY_HEX: "${ANUBIS_ED25519_PRIVATE_KEY_HEX:?set ANUBIS_ED25519_PRIVATE_KEY_HEX in .env}"
+      REDIRECT_DOMAINS: "${ANUBIS_REDIRECT_DOMAINS:?set ANUBIS_REDIRECT_DOMAINS in .env}"
+    volumes:
+      - ./anubis/botPolicy.yaml:/data/botPolicy.yaml:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/ko-app/anubis", "-healthcheck"]
+
   ckan:
     build:
       context: .

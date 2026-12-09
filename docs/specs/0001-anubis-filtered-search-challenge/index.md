@@ -7,16 +7,6 @@
 
 Scrapers keep taking the portal down by requesting thousands of filtered project searches (for example `/dataset/?tags=X&res_format=CSV`), each from a different IP. We will put Anubis (a small open source container that makes a browser solve a quick JavaScript puzzle before it gets the page) in front of filtered searches only. Real browsers pass in about a second and are not asked again for 7 days; scrapers that do not run JavaScript only ever see the challenge page and never reach CKAN. The rate limit moves behind Anubis, so it counts only searches that really reach CKAN, and everything else on the site (home, project pages, plain keyword search, the API) is routed exactly as today.
 
-## Context
-
-On 2026-12-08 and again on 2026-12-09 `data.icipe.org` stopped responding: nginx returned 504 (gateway timeout) on most pages. CKAN logs showed a steady flood of filtered searches such as `/dataset/?_res_format_limit=0&tags=Pest+ecology&res_format=SHP`. Each one is an uncached Solr search that takes about 1.4 seconds in CKAN, and CKAN had only 2 uWSGI workers (the processes that answer web requests), so the queue grew until every request timed out.
-
-One hour of nginx logs on 2026-12-09 showed 3,405 filtered searches from 3,184 distinct IPs that never loaded the site's JavaScript or CSS, against 77 from 8 IPs that did. That is about one request per IP, with ordinary Chrome user agents: a scraper spread over a residential proxy network (a pool of thousands of household IPs). Anything keyed on the IP address, such as a per IP rate limit, fail2ban, or an IP block list, cannot work against it.
-
-Three mitigations are live now. Nginx refuses requests with 5 or more filter values (400, commit `c5fae9b`). Nginx caps all filtered searches site wide at 30 per minute with a burst of 10 (429, commit `f5f2247`). CKAN runs 4 uWSGI workers through `EXTRA_UWSGI_OPTS=-p 4` in the VM's `.env`. These keep the site up, but the site wide cap is shared with real visitors: while the scraper runs, a real person clicking a filter often gets the error page.
-
-Constraints: the VM has 2 CPU cores and about 5.8 GB of free RAM. There is no CDN or firewall in front of it; DNS for `icipe.org` is at Network Solutions and changes go through icipe IT. Traffic reaches the container nginx through a proxy on the VM host, so nginx sees every request as coming from the Docker gateway (`172.18.0.1`) and the real visitor IP is only in `X-Forwarded-For`. The repository's dev setup (`docker-compose.dev.yml`) has no nginx. Doing nothing leaves real users locked out of filtered search whenever the scraper is active, and the site one traffic spike away from another outage.
-
 ## Requirements
 
 **User stories**:
@@ -36,71 +26,11 @@ Constraints: the VM has 2 CPU cores and about 5.8 GB of free RAM. There is no CD
 - **AC-9**: The filtered search rate limit counts only requests that reach CKAN (passed through Anubis, or the fallback path). Challenge pages served by Anubis are never rate limited, so while many non JavaScript clients are being served the challenge, a browser that has solved it still gets results, not 429.
 - **AC-10**: Once AC-1 to AC-9 are confirmed on the VM, the limit on CKAN bound filtered searches is raised from 30 to 120 per minute.
 
-## Options considered
-
-### Option 1: Anubis in front of filtered searches only (nginx routes by query string)
-
-A pinned Anubis container joins the Compose stack. Nginx sends requests whose query string contains a filter parameter to Anubis, which challenges them and forwards passed requests to CKAN. All other requests go from nginx to CKAN as today.
-
-**Pros**:
-- Stops exactly the traffic that causes outages: 98% of filtered searches came from clients that never run JavaScript.
-- No change for the API, project pages, search engines on normal pages, or link previews.
-- Free, lives in this repository, needs nothing from icipe IT or a budget.
-- Can be switched off instantly by stopping one container.
-
-**Cons**:
-- One more container to keep updated (Anubis releases often).
-- Visitors with JavaScript disabled cannot use filtered search.
-- If the scraper moves to a headless browser (a real browser run by a script), it will solve the challenge and this stops helping.
-
-### Option 2: Anubis in front of the whole site
-
-Same container, but every HTML page goes through it.
-
-**Pros**:
-- Covers any future scraper pattern, not just filtered search.
-
-**Cons**:
-- Search engines, link previews and simple tools (scripts, accessibility checkers) get the challenge on project pages, which hurts discovery of the research data the portal exists to share.
-- Challenges far more real visitors for no measured gain: normal pages are cheap and were never the problem.
-
-### Option 3: Azure Front Door with WAF bot rules
-
-Move `data.icipe.org` behind Azure Front Door (Microsoft's edge proxy) and use its web application firewall rules to detect bots.
-
-**Pros**:
-- Managed, stops traffic before it reaches the VM, and can also catch headless browsers in the Premium tier.
-
-**Cons**:
-- Needs a DNS change by icipe IT and a monthly Azure fee; the bot rules need the more expensive Premium tier.
-- Weeks of coordination for a problem that is measured as non JavaScript clients, which a free challenge already stops.
-
-### Option 4: Keep tightening nginx (lower filter count, stricter rate limit)
-
-Block 3 or more filter values and lower the site wide cap.
-
-**Pros**:
-- No new component.
-
-**Cons**:
-- Blocks real users more than scrapers: the cap is shared, and scrapers already send 1 to 4 filter values.
-- Does not tell a person from a scraper, so it can only ever trade availability for protection.
-
 ## Decision
 
 **Chosen option**: Option 1: Anubis in front of filtered searches only.
 
 Run a pinned Anubis container that challenges every request nginx routes to it, route only non API requests with filter parameters there, and move the rate limit to an internal nginx listener that sits between Anubis (or the fallback path) and CKAN, so only searches that reach CKAN are counted.
-
-## Rationale
-
-The log evidence decides this. The harmful traffic is one request per IP from thousands of IPs, so no IP based rule can stop it, and the only reliable difference between it and real visitors is that it never runs JavaScript (3,184 of the 3,192 IPs sending filtered searches in the sample hour). A JavaScript challenge targets that difference directly, at no cost and with no dependency on icipe IT, which rules out Option 3 for now. Option 4 cannot tell people from scrapers, which is the problem with the current state.
-
-Limiting the challenge to filtered searches (rather than Option 2) keeps the change as small as the problem: filtered searches are the only expensive pages, and every other page stays fully open to search engines, link previews and the API. Routing by query string reuses the exact pattern already proven by the live rate limit (`$facet_limit_key` in `nginx/setup/default.conf`), so nginx and Anubis agree on what counts as a filtered search, and Anubis needs only a one rule policy (challenge everything it receives). Running Anubis as a reverse proxy in the request chain, rather than through the nginx `auth_request` mode, keeps the nginx config to one routing map and an upstream with a backup server, which also gives the fail open behaviour (AC-4).
-
-The rate limit protects CKAN, so it must count what reaches CKAN. Left in front of Anubis, scraper hits on the challenge page (about 57 a minute in the sample hour) would use up the shared budget and real users who had passed the challenge would still get 429. Putting the limit on an internal listener that both the Anubis path and the fallback path go through means challenge pages cost nothing against the budget, and the fallback path is still protected when Anubis is down (engineer's direction in review, verified in a mock run: 60 non JavaScript filtered searches produced 60 challenge pages and zero requests on the internal listener).
-
-Operational reality: one small Go container (Anubis is a single binary, a few tens of MB of RAM) on the existing Compose stack, pinned to `v1.28.2` and updated by hand like the other images. The real risk is a scraper upgrading to a headless browser. If the 504s return while Anubis is live, that is the signal to revisit Option 3.
 
 ## Feature design
 
@@ -146,7 +76,7 @@ internal listener nginx :8081: over the limit -> 429 error page (passed back to 
 | Route a request | Anubis or CKAN | `/api/` location first; otherwise `$facet_limit_key` (existing map on `$args`) -> `$search_backend` map |
 | Bind the pass to a visitor | visitor IP in `X-Real-IP` | `$remote_addr` after the realip module reads `X-Forwarded-For` from the host proxy (trusted range `172.16.0.0/12`) |
 | Sign the pass cookie | Ed25519 private key | `.env` `ANUBIS_ED25519_PRIVATE_KEY_HEX` (64 hex characters, generated once with `openssl rand -hex 32`), passed as `ED25519_PRIVATE_KEY_HEX`; Compose refuses to start Anubis if it is empty |
-| Redirect back after the challenge | allowed host | `.env` `ANUBIS_REDIRECT_DOMAINS` (`data.icipe.org` on the VM, `localhost` locally), passed as `REDIRECT_DOMAINS`; also required |
+| Redirect back after the challenge | allowed host | `.env` `ANUBIS_REDIRECT_DOMAINS` (`data.icipe.org` on the VM, `localhost:8443` locally; Anubis compares host and port), passed as `REDIRECT_DOMAINS`; also required |
 | Forward a passed request | backend URL | `TARGET=http://nginx:8081`, the internal rate limited listener |
 | Count against the rate limit | key `facet` | `$facet_limit_key`, evaluated only in the internal server |
 | Scheme seen by Anubis and CKAN | `https` | host proxy's `X-Forwarded-Proto`, else `$scheme` (`$fwd_proto`) |
@@ -172,7 +102,7 @@ internal listener nginx :8081: over the limit -> 429 error page (passed back to 
 
 **Configuration required**:
 - `ANUBIS_ED25519_PRIVATE_KEY_HEX`: signing key for pass cookies, so passes survive restarts (AC-6). Generate with `openssl rand -hex 32`.
-- `ANUBIS_REDIRECT_DOMAINS`: hosts Anubis may redirect back to after a pass (`data.icipe.org` on the VM, `localhost` for the local test).
+- `ANUBIS_REDIRECT_DOMAINS`: hosts Anubis may redirect back to after a pass (`data.icipe.org` on the VM, `localhost:8443` for the local test; the port is compared too).
 
 **Observability**:
 - Success signal: on the VM, the response count command used on 2026-12-09 (`docker compose logs --since=10m nginx | grep -oE '" (200|400|429|504) ' | sort | uniq -c`) shows no 504s, and `docker compose logs --since=10m ckan | grep -c 'GET /dataset/?'` drops to a handful.
@@ -207,7 +137,7 @@ No build approach is recorded in `AGENTS.md`, so this follows end to end slices 
 1. Add `anubis/botPolicy.yaml` with the single challenge rule, and the `anubis` service to `docker-compose.yml` exactly as in the interface table, satisfies **AC-1**, **AC-6**
 2. Add `ANUBIS_ED25519_PRIVATE_KEY_HEX` and `ANUBIS_REDIRECT_DOMAINS` to `.env.example` with a comment and the key generation command, satisfies **AC-6**
 3. Pin `nginx/Dockerfile` to `FROM nginx:1.30-alpine`. In `nginx/setup/default.conf`: add the resolver, upstreams, routing and proto maps, real IP directives and headers; add `location /api/` and `location /.within.website/`; switch `location /` to `$search_backend` and remove its `limit_req`; add the internal `listen 8081` server carrying the rate limit, satisfies **AC-1**, **AC-3**, **AC-4**, **AC-5**, **AC-7**, **AC-9**
-4. Bring up the production compose locally (`docker compose up -d --build`, with `ANUBIS_REDIRECT_DOMAINS=localhost` and a generated key in the local `.env`) and run every critical test scenario except robots, satisfies **AC-1** to **AC-7**, **AC-9**
+4. Bring up the production compose locally (`docker compose up -d --build`, with `ANUBIS_REDIRECT_DOMAINS=localhost:8443` and a generated key in the local `.env`) and run every critical test scenario except robots, satisfies **AC-1** to **AC-7**, **AC-9**
 5. Add `public/robots.txt` to the theme extension, rebuild the `ckan` image locally, and run the robots scenario, satisfies **AC-8**
 6. Commit and push; on the VM, one command at a time: `sudo -u ckan-deploy git pull --ff-only`, add the two `ANUBIS_` keys to `.env`, `sudo docker compose up -d anubis`, `sudo docker compose build --pull nginx` (so a stale cached base image is never reused), `sudo docker compose up -d --no-deps nginx`, then `sudo docker compose exec nginx nginx -v` (must report 1.30.x) and `sudo docker compose exec nginx nginx -t` (must pass) before relying on it, then `sudo docker compose up -d --build --no-deps ckan`; then repeat the scraper, untouched paths, real IP and flood checks against `https://data.icipe.org`, satisfies **AC-1** to **AC-9**
 7. After the checks pass on the VM, change the rate to `120r/m`, commit, pull on the VM and rebuild nginx, satisfies **AC-10**
@@ -246,24 +176,3 @@ No build approach is recorded in `AGENTS.md`, so this follows end to end slices 
 - [ ] If CKAN logs start showing expensive searches with parameters other than the five filters, widen the routing map (see Known limitations).
 - [ ] Check for a new Anubis release when updating the other images, bump the pinned tag (consider pinning the image digest too) after a local test, and confirm the VM can still pull from `ghcr.io`.
 - [ ] `docs/local-development.md` should describe how to run the production compose locally for nginx changes.
-
-## References
-
-**Project sources**:
-- `AGENTS.md`: production compose vs `bin/compose`, `.env` through `.env.example`, keep `master` deployable
-- `nginx/setup/default.conf`: the `$heavy_facets` block and the `$facet_limit_key` rate limit this design reuses
-- nginx and CKAN logs from the VM on 2026-12-09 (the JavaScript loading analysis in Context)
-- Anubis `v1.28.2` container, `--help` output and a local run with a one rule policy on 2026-12-09: environment variable names, the 168h cookie default, the `X-Real-IP` requirement, the `-healthcheck` command
-- Mock runs of this design on 2026-12-09 (nginx 1.30.8, Anubis `v1.28.2`, a stub in place of CKAN): `nginx -t` passed; plain searches and `/api/` with filter words went straight to the stub; filtered searches got the challenge; 60 non JavaScript filtered searches produced 60 challenge pages and nothing on the internal listener; host, visitor IP and scheme reached the stub correctly; with `resolve`, nginx started while Anubis was stopped, fell back, and switched back to Anubis about 30 seconds after it returned; without `resolve`, nginx failed to serve when Anubis was stopped at startup; the fallback path was limited (burst, then 429)
-- Read only cross check of the first draft by a second model, 2026-12-09 (kill switch, `/api/` routing, env wiring, header and timeout gaps)
-
-**Practices & standards**:
-- Proof of work challenge for non JavaScript clients
-- Fail open for a protective layer in front of a working service
-- Rate limit at the point of the protected resource, not in front of a cheaper filter
-- Pin container images to exact versions
-
-**Links**:
-- Anubis releases: https://github.com/TecharoHQ/anubis/releases/latest
-- Anubis policy file format: https://raw.githubusercontent.com/TecharoHQ/anubis/main/docs/docs/admin/policies.mdx
-- nginx `auth_request` module (the alternative mode not chosen): https://nginx.org/docs/http/ngx_http_auth_request_module.html
