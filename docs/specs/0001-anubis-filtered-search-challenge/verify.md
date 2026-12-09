@@ -8,7 +8,7 @@ Lines in the nginx log from the Anubis container IP (or `127.0.0.1`) are the int
 
 ## UI / manual
 - [x] Open `https://localhost:8443/dataset/?tags=Insects` in a browser → "Making sure you're not a bot!" for about a second, then CKAN results with no click → AC-2
-- [ ] Click another filter in the same browser → results straight away, no challenge → AC-2
+- [x] Click another filter in the same browser → results straight away, no challenge → AC-2
 - [ ] `$D restart anubis`, then click a filter in that browser → results, no challenge → AC-6
 
 ## Commands
@@ -44,3 +44,7 @@ All steps passed locally except AC-8 (not built) and AC-10 (after the VM). The b
 AC-8 is blocked on the spec: production's robots.txt (85 bytes: `Crawl-delay: 10`, `Disallow: /admin/`, `/login/`, `/search/`) is not in the repo or the CKAN image, which serves CKAN's own template. It is probably served by the host proxy on the VM. Also, CKAN 2.11 serves `/robots.txt` from a route that renders `home/robots.txt`, so a theme `public/robots.txt` would be ignored; a `templates/home/robots.txt` override would be needed.
 
 Useful Anubis log lines at `INFO`: `"msg":"new challenge issued"` (a challenge page was served) and `"msg":"challenge accepted"` (a pass was granted).
+
+## VM deploy, 2026-12-09
+nginx 1.30.8 in the built image, `nginx -t` passed (in a one off container the entrypoint that makes the self signed certificate is skipped, so create one first). From outside, filtered searches got the challenge, plain pages and `/api/` went straight to CKAN. The first real browser test failed: "Anubis could not load its JavaScript", because the host proxy drops every path containing `/.` (`return 444`, seen as a connection reset). Anubis was stopped (fallback worked: 200s then 429s), a `^~ /.within.website/` exception was added to the host proxy (see index.md, Migration plan), Anubis was started again, and the browser got the challenge, then results, then no challenge on the next filter.
+

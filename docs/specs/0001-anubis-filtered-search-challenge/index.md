@@ -169,6 +169,17 @@ No build approach is recorded in `AGENTS.md`, so this follows end to end slices 
 **Rollback**: immediate, `sudo docker compose stop anubis` (filtered searches fall back to CKAN through the rate limited listener; nginx keeps running and may be restarted safely). Full, revert the commit, pull on the VM, and `sudo docker compose up -d --build --no-deps nginx`.
 **Risks**: the `resolve` parameter on upstream `server` lines exists only in open source nginx 1.27.3 and later; an older base image (for example a stale cached `nginx:stable-alpine` on the VM, which `docker compose build` would reuse) refuses the config and takes the whole site down (mitigation: `FROM nginx:1.30-alpine`, `build --pull` on the VM, and `nginx -v` plus `nginx -t` checked before relying on it); a mistake in `default.conf` stops nginx from starting (mitigation: `nginx -t` passes in the local test before pushing); missing `X-Real-IP` makes Anubis answer 500 (covered by the real IP scenario); a missing signing key now stops Compose from starting Anubis, with a clear message, instead of silently resetting passes.
 
+**Host proxy (outside the repo)**: the VM's own nginx (`/etc/nginx/sites-available/data.icipe.org`, the only file in `sites-enabled`) sits in front of the Docker nginx. It has `location ~ /\. { return 444; }`, which dropped every `/.within.website/` request, so the challenge page loaded without its script and browsers were stuck (found on go live, 2026-12-09; local tests could not catch it). Fixed on the VM by adding, just above that rule:
+
+```nginx
+location ^~ /.within.website/ {
+    proxy_pass http://127.0.0.1:81;
+    include proxy_params;
+}
+```
+
+`^~` beats the regex rule, so all other `/.` paths stay blocked. No `proxy_cache` here: the host's `location /` caches for 30 minutes and must never cache Anubis responses. Backup before the change: `data.icipe.org.pre-anubis` in the same folder. That file also serves production's `/robots.txt` (`location = /robots.txt`), so AC-8 belongs there, not in a CKAN template. If the host file is ever rebuilt, this block must be carried over or the challenge breaks again.
+
 ## Follow-up
 
 - [ ] During the local test, note what Anubis logs for a challenge issued and a challenge passed at the default `INFO` level, and record the useful log lines in `docs/local-development.md` troubleshooting.
