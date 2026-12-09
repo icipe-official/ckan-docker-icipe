@@ -81,3 +81,31 @@ def test_icipe_current_year_follows_the_clock(monkeypatch):
 @pytest.mark.usefixtures("with_plugins")
 def test_icipe_current_year_is_registered_as_template_helper():
     assert toolkit.h.icipe_current_year() == datetime.date.today().year
+
+
+@pytest.mark.ckan_config("ckan.plugins", "scheming_organizations icipecustomization")
+@pytest.mark.ckan_config(
+    "scheming.organization_schemas", "file:///srv/app/schemas/theme.yaml"
+)
+@pytest.mark.ckan_config("ckan.default.organization_type", "theme")
+@pytest.mark.usefixtures("with_plugins")
+def test_cannot_create_package_links_to_default_org_type(app, monkeypatch):
+    # Core links to /organization/new, which saves type 'organization' and
+    # hides the new group from /theme/. The override must follow the
+    # default organization type instead.
+    monkeypatch.setattr(toolkit.h, "check_access", lambda *a, **kw: True)
+    org_type = toolkit.h.default_group_type("organization")
+    assert org_type == "theme"
+
+    # Middleware normally sets these environ keys; base.html needs them.
+    with app.flask_app.test_request_context(
+        "/dataset/new", environ_overrides={"CKAN_LANG": "en", "CKAN_CURRENT_URL": "/dataset/new"},
+    ):
+        html = toolkit.render(
+            "package/snippets/cannot_create_package.html",
+            {"dataset_type": "dataset"},
+        )
+
+    assert 'href="{}"'.format(toolkit.url_for(org_type + ".new")) in html
+    assert "/organization/new" not in html
+    assert "Create a new theme" in html

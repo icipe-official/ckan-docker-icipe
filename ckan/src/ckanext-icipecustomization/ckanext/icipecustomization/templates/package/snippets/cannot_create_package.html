@@ -1,0 +1,21 @@
+{% ckan_extends %}
+
+{#
+  Core links to 'organization.new' (/organization/new), which saves the
+  group as type 'organization'. Those never show on /theme/, so point the
+  button at the default organization type's create page (/theme/new).
+#}
+{% block primary_content_inner %}
+  {% set org_type = h.default_group_type('organization') %}
+  {% if h.check_access('organization_create') %}
+    <div class="alert alert-warning">{{ _('Before you can create a project you need to create a theme.') }}</div>
+    <a class="btn btn-primary" href="{{ h.url_for(org_type ~ '.new') }}">
+      {{ _('Create a new theme') }}
+    </a>
+  {% else %}
+    <div class="alert alert-danger">
+      <p>{{ _('There are no themes to which you can assign this project.') }}</p>
+      <p>{{ _('Ask a system administrator to create a theme before you can continue.') }}</p>
+    </div>
+  {% endif %}
+{% endblock %}
