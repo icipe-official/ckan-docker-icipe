@@ -48,3 +48,16 @@ Useful Anubis log lines at `INFO`: `"msg":"new challenge issued"` (a challenge p
 ## VM deploy, 2026-12-09
 nginx 1.30.8 in the built image, `nginx -t` passed (in a one off container the entrypoint that makes the self signed certificate is skipped, so create one first). From outside, filtered searches got the challenge, plain pages and `/api/` went straight to CKAN. The first real browser test failed: "Anubis could not load its JavaScript", because the host proxy drops every path containing `/.` (`return 444`, seen as a connection reset). Anubis was stopped (fallback worked: 200s then 429s), a `^~ /.within.website/` exception was added to the host proxy (see index.md, Migration plan), Anubis was started again, and the browser got the challenge, then results, then no challenge on the next filter.
 
+
+## Production check, 2026-12-10
+About 24 hours after go live, on the VM (`--since 24h`):
+- Anubis: 47,641 `"new challenge issued"`, 3,450 `"challenge accepted"`.
+- Filtered searches passed through to CKAN (8081 listener lines from Docker IPs): 15 in total, 11 × 200 and 4 × 499. No 429s, so the 30r/m limit is nowhere near reached.
+- About 1,100 deep-filter requests (5+ facet params) got 400 on the public listener before reaching Anubis. They came from rotating public IPs, many of them mobile `172.56.x`/`172.59.x`/`172.252.x` ranges, with varied Chrome versions and a fake `/dataportal/dataset/` referer.
+- 3,450 passes but only 15 forwarded requests: scrapers solve the proof of work, then send their next request from a different IP, and the pass is tied to `X-Real-IP`, so they get a fresh challenge.
+
+Commands (from `/opt/ckan-docker-icipe`):
+- `sudo docker compose logs --since 24h anubis | grep -oE '"msg":"(new challenge issued|challenge accepted)"' | sort | uniq -c`
+- `sudo docker compose logs --no-log-prefix --since 24h nginx | awk '$1 ~ /^172\.(1[6-9]|2[0-9]|3[01])\./ && $7 ~ /^\/dataset\/\?/ {print $9}' | sort | uniq -c`
+
+To pick out 8081 listener lines, match Docker's `172.16.0.0/12` (`172.16.` to `172.31.`), not every `172.*` address: many public visitor IPs also start with 172 and land in the public listener's lines.
