@@ -1,4 +1,4 @@
-# Verify: Anubis filtered search challenge · spec 0001 · updated 2026-12-09
+# Verify: Anubis filtered search challenge · spec 0001 · updated 2026-12-10
 _Steps derived from spec 0001 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
 Local runs use the production compose under its own project name, so your dev stack and its data stay untouched. Make a test env file from `.env` with `ANUBIS_ED25519_PRIVATE_KEY_HEX` (from `openssl rand -hex 32`), `ANUBIS_REDIRECT_DOMAINS=localhost:8443` (the port is compared too), `CKAN_SITE_URL=https://localhost:8443` and a writable `CKAN_STORAGE_HOST_PATH`, then:
@@ -22,7 +22,7 @@ Lines in the nginx log from the Anubis container IP (or `127.0.0.1`) are the int
 - [ ] `curl -k https://localhost:8443/robots.txt` → current rules plus the five filter `Disallow` lines → AC-8 (blocked: see note below)
 - [ ] Flood: 300 filtered `curl` requests in a loop while a browser that has passed clicks a filter every 2 or 3 seconds → every `curl` gets the challenge, the browser always gets results, never 429; the Anubis IP lines in the nginx log are only the browser's → AC-9
 - [ ] On the VM: `sudo docker compose exec nginx nginx -v` → 1.30.x, and `sudo docker compose exec nginx nginx -t` → passes, before relying on it → AC-4
-- [ ] After all the above pass on the VM, change `rate=30r/m` to `rate=120r/m`, redeploy nginx, `nginx -t` passes → AC-10
+- [ ] Check for 429s on the internal listener with the status count command under Production check below. Only if any appear, change `rate=30r/m` to `rate=120r/m`, redeploy nginx, `nginx -t` passes → AC-10
 
 ## Value sourcing
 - [ ] Route: `/api/` with filter words goes to CKAN; a non API URL with any of the five filter params goes to Anubis; none of them goes to CKAN → `$facet_limit_key`, `$search_backend`
@@ -36,7 +36,7 @@ Lines in the nginx log from the Anubis container IP (or `127.0.0.1`) are the int
 - [ ] Cookie lifetime: the `anubis-auth` cookie expires 7 days after the pass → Anubis default `168h`
 
 ## Acceptance-criteria coverage
-- AC-1 curl challenge · AC-2 browser steps · AC-3 untouched paths and API · AC-4 kill switch, fallback limit, `nginx -v`/`-t` · AC-5 real IP · AC-6 restart · AC-7 heavy filters · AC-8 robots (blocked) · AC-9 flood, fallback limit · AC-10 raise to 120 after VM checks
+- AC-1 curl challenge · AC-2 browser steps · AC-3 untouched paths and API · AC-4 kill switch, fallback limit, `nginx -v`/`-t` · AC-5 real IP · AC-6 restart · AC-7 heavy filters · AC-8 robots (blocked) · AC-9 flood, fallback limit · AC-10 stay at 30, raise to 120 only on internal 429s
 
 ## Local run, 2026-12-09
 All steps passed locally except AC-8 (not built) and AC-10 (after the VM). The browser steps were run with a script that solves the proof of work the same way the Anubis page does, not with a real browser, so do the three UI steps once by hand. 2026-12-09: the first real browser run failed with "Redirect domain not allowed", because Anubis compares host and port and the test had `ANUBIS_REDIRECT_DOMAINS=localhost`. With `localhost:8443` the browser got the challenge, then the CKAN search page.

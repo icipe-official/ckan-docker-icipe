@@ -24,7 +24,7 @@ Scrapers keep taking the portal down by requesting thousands of filtered project
 - **AC-7**: Requests with 5 or more filter values still get the 400 response, before Anubis is involved.
 - **AC-8**: `/robots.txt` keeps its current rules and also tells crawlers not to fetch filtered search URLs.
 - **AC-9**: The filtered search rate limit counts only requests that reach CKAN (passed through Anubis, or the fallback path). Challenge pages served by Anubis are never rate limited, so while many non JavaScript clients are being served the challenge, a browser that has solved it still gets results, not 429.
-- **AC-10**: Once AC-1 to AC-9 are confirmed on the VM, the limit on CKAN bound filtered searches is raised from 30 to 120 per minute.
+- **AC-10**: The limit on CKAN bound filtered searches stays at 30 per minute. It is raised to 120 per minute only if 429s show up on the internal 8081 listener, which means visitors who passed Anubis are being held back. (Changed 2026-12-10: the first day in production showed 15 filtered searches reaching CKAN and no 429s, and 30 per minute is the only value known to keep CKAN up on the fallback path when Anubis is down.)
 
 ## Decision
 
@@ -58,7 +58,7 @@ internal listener nginx :8081: over the limit -> 429 error page (passed back to 
 | Upstreams | `upstream ckan_backend { zone ckan_backend 64k; server ckan:5000 resolve; }` and `upstream anubis_backend { zone anubis_backend 64k; server anubis:8923 resolve; server 127.0.0.1:8081 backup; }` |
 | Routing map | `map $facet_limit_key $search_backend { facet anubis_backend; default ckan_backend; }` reusing the existing `$facet_limit_key` map |
 | Proto map | `map $http_x_forwarded_proto $fwd_proto { "" $scheme; default $http_x_forwarded_proto; }` so a direct local test still sends the right scheme |
-| Rate zone | the existing `limit_req_zone $facet_limit_key zone=facets:1m rate=30r/m;` stays at http level; `120r/m` only at AC-10 |
+| Rate zone | the existing `limit_req_zone $facet_limit_key zone=facets:1m rate=30r/m;` stays at http level; `120r/m` only if AC-10's condition is met |
 | Public server, real IP | `set_real_ip_from 172.16.0.0/12;` `real_ip_header X-Forwarded-For;` `real_ip_recursive on;` so `$remote_addr` becomes the visitor IP |
 | Public server, headers | `proxy_set_header Host $http_host;` `X-Real-IP $remote_addr;` `X-Forwarded-For $http_x_forwarded_for;` (passed through unchanged, so the visitor IP is not doubled) `X-Forwarded-Proto $fwd_proto;` |
 | Public `location /` | remove `limit_req` and `limit_req_status` from here; `proxy_connect_timeout 2s;` `proxy_pass http://$search_backend;` (no trailing slash, the full original URI is passed as today); keep the existing, inactive `proxy_cache_*` lines untouched |
@@ -140,7 +140,7 @@ No build approach is recorded in `AGENTS.md`, so this follows end to end slices 
 4. Bring up the production compose locally (`docker compose up -d --build`, with `ANUBIS_REDIRECT_DOMAINS=localhost:8443` and a generated key in the local `.env`) and run every critical test scenario except robots, satisfies **AC-1** to **AC-7**, **AC-9**
 5. Add `public/robots.txt` to the theme extension, rebuild the `ckan` image locally, and run the robots scenario, satisfies **AC-8**
 6. Commit and push; on the VM, one command at a time: `sudo -u ckan-deploy git pull --ff-only`, add the two `ANUBIS_` keys to `.env`, `sudo docker compose up -d anubis`, `sudo docker compose build --pull nginx` (so a stale cached base image is never reused), `sudo docker compose up -d --no-deps nginx`, then `sudo docker compose exec nginx nginx -v` (must report 1.30.x) and `sudo docker compose exec nginx nginx -t` (must pass) before relying on it, then `sudo docker compose up -d --build --no-deps ckan`; then repeat the scraper, untouched paths, real IP and flood checks against `https://data.icipe.org`, satisfies **AC-1** to **AC-9**
-7. After the checks pass on the VM, change the rate to `120r/m`, commit, pull on the VM and rebuild nginx, satisfies **AC-10**
+7. Only if 429s appear on the internal listener (AC-10): change the rate to `120r/m`, commit, pull on the VM and rebuild nginx
 
 ## Consequences
 
@@ -164,7 +164,7 @@ No build approach is recorded in `AGENTS.md`, so this follows end to end slices 
 **Strategy**: two small deployments; the 5+ filter block and a rate limit stay in place throughout.
 **Phases**:
 1. Deploy Anubis, the nginx routing with the internal rate limited listener, and robots.txt (Build plan step 6), keeping 30 per minute.
-2. After the VM checks pass, raise the limit to 120 per minute (Build plan step 7).
+2. Only if passed visitors start getting 429s, raise the limit to 120 per minute (Build plan step 7).
 
 **Rollback**: immediate, `sudo docker compose stop anubis` (filtered searches fall back to CKAN through the rate limited listener; nginx keeps running and may be restarted safely). Full, revert the commit, pull on the VM, and `sudo docker compose up -d --build --no-deps nginx`.
 **Risks**: the `resolve` parameter on upstream `server` lines exists only in open source nginx 1.27.3 and later; an older base image (for example a stale cached `nginx:stable-alpine` on the VM, which `docker compose build` would reuse) refuses the config and takes the whole site down (mitigation: `FROM nginx:1.30-alpine`, `build --pull` on the VM, and `nginx -v` plus `nginx -t` checked before relying on it); a mistake in `default.conf` stops nginx from starting (mitigation: `nginx -t` passes in the local test before pushing); missing `X-Real-IP` makes Anubis answer 500 (covered by the real IP scenario); a missing signing key now stops Compose from starting Anubis, with a clear message, instead of silently resetting passes.
