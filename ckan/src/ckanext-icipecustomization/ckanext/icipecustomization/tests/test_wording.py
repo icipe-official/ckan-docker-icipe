@@ -73,7 +73,8 @@ def visible_text(html):
         if is_input_button and tag.get("value"):
             parts.append(tag["value"])
     text = " ".join(" ".join(parts).split())
-    return re.sub(r"(https?://|/)\S*", " ", text)
+    # Only whole tokens that start a URL; "Themes/Datasets" is still text.
+    return re.sub(r"(?<!\S)(https?://|/)\S*", " ", text)
 
 
 def leaks(text, pattern):
@@ -257,9 +258,19 @@ def test_visibility_choice_labels(app, portal):
     assert "Organization Members" not in get(app, url, portal["editor"])
 
 
-def test_footer_api_link_names_no_ckan(app, portal):
-    html = get(app, "/")
-    assert not leaks(visible_text(html), r"ckan")
+def test_projects_page_api_note_reads_api(app, portal):
+    """AC-7: the icipe footer has no API link; the API is named in the note
+    under the /dataset/ results, which must read "API", never "CKAN"."""
+    soup = BeautifulSoup(get(app, "/dataset/"), "html.parser")
+    link = soup.find("a", href=re.compile(r"/api/3/?$"))
+    assert link is not None and link.get_text(strip=True) == "API"
+    note = link.find_parent("small")
+    assert note is not None and not leaks(note.get_text(" "), r"ckan")
+
+
+def test_projects_page_title_is_plural(app, portal):
+    title = BeautifulSoup(get(app, "/dataset/"), "html.parser").title
+    assert title.get_text().split(" - ")[0].strip() == "Projects"
 
 
 # -- plural safety (AC-5) ---------------------------------------------------
@@ -386,9 +397,8 @@ def test_every_core_locale_loads_our_catalog():
     from babel.core import Locale
     from babel.support import Translations
     script = load_build_script()
-    hidden = set(os.environ.get("CKAN__LOCALES_FILTERED_OUT", "").split())
     for locale in script.core_locales():
-        if locale in hidden:
+        if locale in script.BABEL_SKIP:
             continue
         loaded = Translations.load(
             script.I18N_DIR, [Locale.parse(locale)], script.DOMAIN)

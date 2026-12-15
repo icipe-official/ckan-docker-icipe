@@ -37,6 +37,12 @@ I18N_DIR = os.path.join(EXT_ROOT, "ckanext", "icipecustomization", "i18n")
 SOURCE_PO = os.path.join(I18N_DIR, "en", "LC_MESSAGES", DOMAIN + ".po")
 EN_PLURAL_FORMS = "nplurals=2; plural=(n != 1);"
 
+# Core locales Babel cannot map back to their own folder, so their catalog
+# never loads: tl parses as fil_PH. Fixed here, not read from
+# CKAN__LOCALES_FILTERED_OUT, so --check and the tests do not depend on .env.
+# Production hides tl from the footer picker with that key (.env.example).
+BABEL_SKIP = frozenset({"tl"})
+
 # Whole word, case insensitive: the words a visitor must never see.
 LEAK_RE = re.compile(r"\b(ckan|datasets?|organi[sz]ations?|groups?)\b", re.I)
 
@@ -263,7 +269,6 @@ def cmd_check():
     problems += errors
 
     locales = core_locales()
-    filtered_out = set(os.environ.get("CKAN__LOCALES_FILTERED_OUT", "").split())
     expected = set(locales)
     present = {n for n in os.listdir(I18N_DIR)
                if os.path.isdir(os.path.join(I18N_DIR, n))}
@@ -282,14 +287,12 @@ def cmd_check():
             problems.append("%s: Plural-Forms %r differs from core %r"
                             % (locale, plural, core_plural_forms(locale)))
         # Load it the way flask_babel does, so a misnamed directory fails.
-        # A locale Babel cannot map to its own folder (tl reads as fil_PH)
-        # is allowed only when CKAN hides it from the footer picker.
+        # Locales in BABEL_SKIP cannot load by design (see its comment).
         loaded = Translations.load(I18N_DIR, [Locale.parse(locale)], DOMAIN)
         if not isinstance(loaded, Translations) or not loaded._catalog:
-            if locale not in filtered_out:
+            if locale not in BABEL_SKIP:
                 problems.append("%s: catalog does not load; fix the "
-                                "folder name, or add the locale to "
-                                "CKAN__LOCALES_FILTERED_OUT" % locale)
+                                "folder name" % locale)
 
     known = known_msgids()
     for msgid in pairs:

@@ -1,0 +1,5 @@
+{% ckan_extends %}
+
+{# Page title on /dataset/: core gives _('Dataset') (singular, "Project");
+   the list page is plural, "Projects". #}
+{% block subtitle %}{{ _('Datasets') if dataset_type == 'dataset' else _(dataset_type.title()) }}{% endblock %}
