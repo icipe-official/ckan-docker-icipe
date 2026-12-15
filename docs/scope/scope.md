@@ -7,7 +7,8 @@ Coarse list of what to build. `/scope` owns this file; `/architect` and `/develo
 | Feature | Status | Spec |
 |---|---|---|
 | icipe wording across the portal | done | [0002](../specs/0002-portal-wording-icipe-terms/index.md) |
-| icipe terms in the visitor's language | in-progress | [0003](../specs/0003-icipe-terms-translated/index.md) |
+| Challenge before file downloads | planned |  |
+| icipe terms in the visitor's language | paused | [0003](../specs/0003-icipe-terms-translated/index.md) |
 | Schema text in the visitor's language | planned |  |
 | Platform form placeholder | planned |  |
 | Test DB guard for every test file | planned |  |
@@ -31,13 +32,21 @@ Spec: [0002](../specs/0002-portal-wording-icipe-terms/index.md) · from spec 000
 - [x] Review it: /check review icipe wording across the portal (approve with nits, [docs/reviews/2026-12-15-master.md](../reviews/2026-12-15-master.md))
 - [x] Test it: /test icipe wording across the portal
 
-## icipe terms in the visitor's language · in-progress
+## Challenge before file downloads · planned
+
+Ask visitors to pass a quick bot challenge (reCAPTCHA or similar) before they download a file stored on the portal, so bots and scrapers stop pulling large files. Real people pass quickly. Adapted from an existing implementation in another project, which you share at design time. Only uploaded files (the `/download/` route) are covered. External links and the API (including resource URLs returned by `package_show` and `resource_show`) are not protected; the spec should say so plainly so nobody assumes otherwise. Related: spec 0001 already runs Anubis in front of filtered searches.
+
+Done when: a client that cannot pass the challenge never receives an uploaded file, a real browser gets the file after passing it, external links and the API behave as before, and the spec records that adding datastore or datatablesview to `CKAN__PLUGINS` needs a new decision first on gating `datastore_search`, dump and export.
+
+- [ ] Design it: /architect challenge before file downloads
+
+## icipe terms in the visitor's language · paused
 
 Show Projects, Themes, Platforms and every other string in the icipe override catalog in the language the visitor picked, not only in English. UI strings only: project titles and descriptions (user content) and the `/ckan-admin/config` intro and About text stay out. French first, as the trial; every other language keeps the English icipe terms.
 
 Done when: French is reviewed by a named native speaker and released, every icipe string shows in French on the pages spec 0002 covers with correct plurals, untranslated languages still show the English icipe terms, and the leak guard passes in fr and es.
 
-Spec: [0003](../specs/0003-icipe-terms-translated/index.md)
+Spec: [0003](../specs/0003-icipe-terms-translated/index.md) · accepted, paused until a French reviewer is lined up
 
 - [x] Design it (spec)
 - [ ] Build it: /develop icipe terms in the visitor's language
