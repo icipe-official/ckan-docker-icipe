@@ -1,4 +1,4 @@
-# Verify: Anubis filtered search challenge · spec 0001 · updated 2026-12-10
+# Verify: Anubis filtered search challenge · spec 0001 · updated 2026-12-15
 _Steps derived from spec 0001 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
 
 Local runs use the production compose under its own project name, so your dev stack and its data stay untouched. Make a test env file from `.env` with `ANUBIS_ED25519_PRIVATE_KEY_HEX` (from `openssl rand -hex 32`), `ANUBIS_REDIRECT_DOMAINS=localhost:8443` (the port is compared too), `CKAN_SITE_URL=https://localhost:8443` and a writable `CKAN_STORAGE_HOST_PATH`, then:
@@ -61,3 +61,14 @@ Commands (from `/opt/ckan-docker-icipe`):
 - `sudo docker compose logs --no-log-prefix --since 24h nginx | awk '$1 ~ /^172\.(1[6-9]|2[0-9]|3[01])\./ && $7 ~ /^\/dataset\/\?/ {print $9}' | sort | uniq -c`
 
 To pick out 8081 listener lines, match Docker's `172.16.0.0/12` (`172.16.` to `172.31.`), not every `172.*` address: many public visitor IPs also start with 172 and land in the public listener's lines.
+
+## Production check, 2026-12-15
+Last 24 hours on the VM (`--since 24h`):
+- Anubis: 31,272 `"new challenge issued"`, 10,924 `"challenge accepted"`. Passes tripled since 2026-12-10 while challenges fell, so scrapers now solve more often, but they still rotate IPs and the pass does not follow them.
+- Filtered searches passed through to CKAN: 60 in total, 35 × 200 and 25 × 499, all from `172.18.0.5` (Anubis). No 429s, so `30r/m` stays (AC-10). No `127.0.0.1` lines, so Anubis was up all day and the fallback was never used.
+- The 499s (client closed before CKAN answered) are probably slow faceted searches meeting short scraper timeouts. Harmless at this volume; the log format has no `$request_time`, so it is not confirmed.
+
+Commands are the same as above, except the nginx one also counts fallback lines and shows the source IP, so an Anubis outage shows up as `127.0.0.1` lines instead of looking like a quiet day:
+- `sudo docker compose logs --no-log-prefix --since 24h nginx | awk '($1 ~ /^172\.(1[6-9]|2[0-9]|3[01])\./ || $1 == "127.0.0.1") && $7 ~ /^\/dataset\/\?/ {print $1, $9}' | sort | uniq -c`
+
+Quick live check from anywhere: `curl -s "https://data.icipe.org/dataset/?tags=Insects" | grep -o "<title>[^<]*"` prints "Making sure you're not a bot!" while Anubis is up.
