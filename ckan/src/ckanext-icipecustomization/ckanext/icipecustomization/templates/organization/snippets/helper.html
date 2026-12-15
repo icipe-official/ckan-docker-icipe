@@ -1,0 +1,22 @@
+{#
+  icipe: full replacement of core's organization/snippets/helper.html (the
+  core file is one block of text). Sidebar explaining Themes (spec 0002, AC-1).
+
+  group_type    - The type of organization.
+#}
+
+<div class="module module-narrow module-shallow">
+  <h2 class="module-heading">
+    <i class="fa fa-info-circle"></i>
+    {{ _('What are Themes?') }}
+  </h2>
+  <div class="module-content">
+    <p>
+      {% trans %}
+        Themes are icipe's main research areas. Every project belongs to one
+        Theme, so you can browse all of icipe's work in an area such as plant
+        or human health.
+      {% endtrans %}
+    </p>
+  </div>
+</div>

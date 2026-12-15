@@ -1,0 +1,55 @@
+{#
+icipe: full replacement of core's snippets/search_result_text.html (the core
+file has no blocks). Same structure as core, with icipe msgids for Projects,
+Platforms and Themes (spec 0002, AC-1, AC-2, AC-4). The catalog cannot hold
+plural strings, so these are new msgids. Diff against core on a CKAN bump.
+
+query        - The text that was searched for
+count        - The number of results for the search
+type         - Search result type (dataset, group, organization, theme)
+#}
+{% if type == 'dataset' %}
+  {% set text_query = ungettext('{number} project found for "{query}"', '{number} projects found for "{query}"', count) %}
+  {% set text_query_none = _('No projects found for "{query}"') %}
+  {% set text_no_query = ungettext('{number} project found', '{number} projects found', count) %}
+  {% set text_no_query_none = _('No projects found') %}
+
+{% elif type == 'group' %}
+  {% set text_query = ungettext('{number} platform found for "{query}"', '{number} platforms found for "{query}"', count) %}
+  {% set text_query_none = _('No platforms found for "{query}"') %}
+  {% set text_no_query = ungettext('{number} platform found', '{number} platforms found', count) %}
+  {% set text_no_query_none = _('No platforms found') %}
+
+{% elif type in ('organization', 'theme') %}
+  {% set text_query = ungettext('{number} theme found for "{query}"', '{number} themes found for "{query}"', count) %}
+  {% set text_query_none = _('No themes found for "{query}"') %}
+  {% set text_no_query = ungettext('{number} theme found', '{number} themes found', count) %}
+  {% set text_no_query_none = _('No themes found') %}
+
+{% else %}
+  {% set text_query_singular = '{number} ' + type + ' found for "{query}"' %}
+  {% set text_query_plural = '{number} ' + type + 's found for "{query}"' %}
+  {% set text_query_none_plural = 'No ' + type + 's found for "{query}"' %}
+  {% set text_no_query_singular = '{number} ' + type + ' found' %}
+  {% set text_no_query_plural = '{number} ' + type + 's found' %}
+  {% set text_no_query_none_plural = 'No ' + type + 's found' %}
+
+  {% set text_query = ungettext(text_query_singular, text_query_plural, count) %}
+  {% set text_query_none = _(text_query_none_plural) %}
+  {% set text_no_query = ungettext(text_no_query_singular, text_no_query_plural, count) %}
+  {% set text_no_query_none = _(text_no_query_none_plural) %}
+{%- endif -%}
+
+{% if query %}
+  {%- if count -%}
+    {{ text_query.format(number=h.localised_number(count), query=query, type=type) }}
+  {%- else -%}
+    {{ text_query_none.format(query=query, type=type) }}
+  {%- endif -%}
+{%- else -%}
+  {%- if count -%}
+    {{ text_no_query.format(number=h.localised_number(count), type=type) }}
+  {%- else -%}
+    {{ text_no_query_none.format(type=type) }}
+  {%- endif -%}
+{%- endif -%}

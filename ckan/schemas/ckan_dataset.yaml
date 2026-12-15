@@ -9,7 +9,7 @@ dataset_fields:
 - field_name: name
   label: URL
   preset: dataset_slug
-  form_placeholder: eg. my-dataset
+  form_placeholder: eg. smart-army-worm-surveillance
 - field_name: notes
   label: Description
   form_snippet: markdown.html
@@ -534,9 +534,9 @@ resource_fields:
     - value: registered
       label: Registered Users
     - value: any_organization
-      label: Any Organization Members (Trusted Users)
+      label: Any Theme Members (Trusted Users)
     - value: same_organization
-      label: Same Organization Members
+      label: Same Theme Members
     - value: only_allowed_users
       label: Allowed Users Only
   - field_name: allowed_users

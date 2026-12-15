@@ -2,6 +2,7 @@ import datetime
 
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
+from ckan.lib.plugins import DefaultTranslation
 
 
 def icipe_current_year():
@@ -9,9 +10,14 @@ def icipe_current_year():
     return datetime.date.today().year
 
 
-class IcipecustomizationPlugin(plugins.SingletonPlugin):
+class IcipecustomizationPlugin(plugins.SingletonPlugin, DefaultTranslation):
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.ITemplateHelpers)
+    # ITranslation: the catalog in i18n/ renames CKAN's own strings to the
+    # icipe terms (Projects, Themes, Platforms). DefaultTranslation supplies
+    # the directory (i18n/) and the domain (ckanext-icipecustomization).
+    # See scripts/build_catalogs.py and docs/specs/0002.
+    plugins.implements(plugins.ITranslation)
 
     # IConfigurer
 

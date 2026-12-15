@@ -1,0 +1,21 @@
+{#
+  icipe: full replacement of core's group/snippets/helper.html (the core file
+  is one block of text). Sidebar explaining Platforms (spec 0002, AC-2).
+
+  group_type    - The type of group.
+#}
+
+<div class="module module-narrow module-shallow">
+  <h2 class="module-heading">
+    <i class="fa fa-info-circle"></i>
+    {{ _('What are Platforms?') }}
+  </h2>
+  <div class="module-content">
+    <p>
+      {% trans %}
+        Platforms are the specialist units that support icipe's research
+        across all Themes. A project can be linked to more than one Platform.
+      {% endtrans %}
+    </p>
+  </div>
+</div>

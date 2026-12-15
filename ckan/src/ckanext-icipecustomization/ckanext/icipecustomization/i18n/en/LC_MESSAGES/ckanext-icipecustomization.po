@@ -1,0 +1,505 @@
+# icipe wording for CKAN's own strings (spec 0002).
+#
+# Each msgid is copied verbatim from CKAN core's ckan.pot (or the stats and
+# scheming sources); the msgstr is the icipe wording. Singular entries only:
+# plural strings are reworded in template overrides instead.
+#
+# After editing, run scripts/build_catalogs.py (it compiles this file for
+# every locale), commit the .mo files, then bin/reload.
+msgid ""
+msgstr ""
+"Project-Id-Version: ckanext-icipecustomization\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "0 Datasets"
+msgstr "0 Projects"
+
+msgid "<p class=\"empty\">This dataset has no data, <a href=\"%(url)s\">why not add some?</a></p>"
+msgstr "<p class=\"empty\">This project has no data, <a href=\"%(url)s\">why not add some?</a></p>"
+
+msgid "<p><strong>Admin:</strong> Can add/edit and delete datasets, as well as manage organization members.</p> <p><strong>Editor:</strong> Can add and edit datasets, but not manage organization members.</p> <p><strong>Member:</strong> Can view the organization's private datasets, but not add new datasets.</p>"
+msgstr "<p><strong>Admin:</strong> Can add/edit and delete projects, as well as manage theme members.</p> <p><strong>Editor:</strong> Can add and edit projects, but not manage theme members.</p> <p><strong>Member:</strong> Can view the theme's private projects, but not add new projects.</p>"
+
+msgid "<p><strong>Admin:</strong> Can edit group information, as well as manage organization members.</p> <p><strong>Member:</strong> Can add/remove datasets from groups</p>"
+msgstr "<p><strong>Admin:</strong> Can edit platform information, as well as manage platform members.</p> <p><strong>Member:</strong> Can add/remove projects from platforms</p>"
+
+msgid "<p><strong>Admin:</strong> In addition to managing the dataset, admins can add and remove collaborators from a dataset.</p>"
+msgstr "<p><strong>Admin:</strong> In addition to managing the project, admins can add and remove collaborators from a project.</p>"
+
+msgid "<p><strong>Editor:</strong> Editors can edit the dataset and its resources, as well accessing the dataset if private.</p> <p><strong>Member:</strong> Members can access the dataset if private, but not edit it.</p>"
+msgstr "<p><strong>Editor:</strong> Editors can edit the project and its resources, as well accessing the project if private.</p> <p><strong>Member:</strong> Members can access the project if private, but not edit it.</p>"
+
+msgid "<strong>Powered by</strong> <a class=\"hide-text ckan-footer-logo\" href=\"http://ckan.org\">CKAN</a>"
+msgstr "<strong>Powered by</strong> <a class=\"hide-text ckan-footer-logo\" href=\"http://ckan.org\">open source software</a>"
+
+msgid "A CKAN Dataset is a collection of data resources (such as files), together with a description and other information, at a fixed URL. Datasets are what users see when searching for data."
+msgstr "A Project is a collection of data resources (such as files), together with a description and other information, at a fixed URL. Projects are what users see when searching for data."
+
+msgid "A little information about my group..."
+msgstr "A little information about my platform..."
+
+msgid "A little information about my organization..."
+msgstr "A little information about my theme..."
+
+msgid "Add data to the dataset"
+msgstr "Add data to the project"
+
+msgid "Add Dataset"
+msgstr "Add Project"
+
+msgid "Add Group"
+msgstr "Add Platform"
+
+msgid "Add Organization"
+msgstr "Add Theme"
+
+msgid "Add to group"
+msgstr "Add to platform"
+
+msgid "All dataset revisions"
+msgstr "All project revisions"
+
+msgid "An organization must be provided"
+msgstr "A theme must be provided"
+
+msgid "Are you sure you want to delete dataset - {name}?"
+msgstr "Are you sure you want to delete project - {name}?"
+
+msgid "Are you sure you want to delete group - {name}?"
+msgstr "Are you sure you want to delete platform - {name}?"
+
+msgid "Are you sure you want to delete organization - {name}?"
+msgstr "Are you sure you want to delete theme - {name}?"
+
+msgid "Are you sure you want to delete this dataset?"
+msgstr "Are you sure you want to delete this project?"
+
+msgid "Are you sure you want to delete this Group?"
+msgstr "Are you sure you want to delete this Platform?"
+
+msgid "Are you sure you want to delete this Organization?"
+msgstr "Are you sure you want to delete this Theme?"
+
+msgid "Are you sure you want to delete this Organization? Note*: Deleting cannot be performed while public or private datasets belong to this organization."
+msgstr "Are you sure you want to delete this Theme? Note*: Deleting cannot be performed while public or private projects belong to this theme."
+
+msgid "Ask a system administrator to create an organization before you can continue."
+msgstr "Ask a system administrator to create a theme before you can continue."
+
+msgid "Associate this group with this dataset"
+msgstr "Associate this platform with this project"
+
+msgid "Before you can create a dataset you need to create an organization."
+msgstr "Before you can create a project you need to create a theme."
+
+msgid "CKAN API"
+msgstr "API"
+
+msgid "CKAN Association"
+msgstr "Open source community"
+
+msgid "CKAN Data API"
+msgstr "Data API"
+
+msgid "CKAN Organizations are used to create, manage and publish collections of datasets. Users can have different roles within an Organization, depending on their level of authorisation to create, edit and publish."
+msgstr "Themes are icipe's main research areas. Every project belongs to one Theme, so you can browse all of icipe's work in an area such as plant or human health."
+
+msgid "Create a Group"
+msgstr "Create a Platform"
+
+msgid "Create a new organization"
+msgstr "Create a new theme"
+
+msgid "Create an Organization"
+msgstr "Create a Theme"
+
+msgid "Create Dataset"
+msgstr "Create Project"
+
+msgid "Create datasets, groups and other exciting things"
+msgstr "Create projects, platforms and other exciting things"
+
+msgid "Create Group"
+msgstr "Create Platform"
+
+msgid "Create Organization"
+msgstr "Create Theme"
+
+msgid "Dataset"
+msgstr "Project"
+
+msgid "Dataset collaborators not enabled"
+msgstr "Project collaborators not enabled"
+
+msgid "Dataset description:"
+msgstr "Project description:"
+
+msgid "Dataset has been deleted."
+msgstr "Project has been deleted."
+
+msgid "Dataset id already exists"
+msgstr "Project id already exists"
+
+msgid "Dataset not found"
+msgstr "Project not found"
+
+msgid "Dataset not found or you have no permission to view it"
+msgstr "Project not found or you have no permission to view it"
+
+msgid "Dataset Revisions per Week"
+msgstr "Project Revisions per Week"
+
+msgid "Datasets"
+msgstr "Projects"
+
+msgid "Datasets in group: {group}"
+msgstr "Projects in platform: {group}"
+
+msgid "Datasets in organization: {group}"
+msgstr "Projects in theme: {group}"
+
+msgid "Datasets with no organization can't be private."
+msgstr "Projects with no theme can't be private."
+
+msgid "Edit datasets"
+msgstr "Edit projects"
+
+msgid "Edit Group"
+msgstr "Edit Platform"
+
+msgid "Edit Organization"
+msgstr "Edit Theme"
+
+msgid "eg. my-dataset"
+msgstr "eg. smart-army-worm-surveillance"
+
+msgid "Error validating the schema of the dataset to follow."
+msgstr "Error validating the schema of the project to follow."
+
+msgid "Error validating the schema of the group to follow."
+msgstr "Error validating the schema of the platform to follow."
+
+msgid "Group"
+msgstr "Platform"
+
+msgid "group"
+msgstr "platform"
+
+msgid "Group Form"
+msgstr "Platform Form"
+
+msgid "Group member has been deleted."
+msgstr "Platform member has been deleted."
+
+msgid "Group name already exists in database"
+msgstr "Platform name already exists in database"
+
+msgid "Group not found"
+msgstr "Platform not found"
+
+msgid "Group was not found."
+msgstr "Platform was not found."
+
+msgid "Groups"
+msgstr "Platforms"
+
+msgid "http://example.com/dataset.json"
+msgstr "http://example.com/project.json"
+
+msgid "Largest Groups"
+msgstr "Largest Platforms"
+
+msgid "Most Edited Datasets"
+msgstr "Most Edited Projects"
+
+msgid "My Datasets"
+msgstr "My Projects"
+
+msgid "My Group"
+msgstr "My Platform"
+
+msgid "My Groups"
+msgstr "My Platforms"
+
+msgid "My Organization"
+msgstr "My Theme"
+
+msgid "My Organizations"
+msgstr "My Themes"
+
+msgid "New datasets"
+msgstr "New projects"
+
+msgid "No dataset id provided, cannot check auth."
+msgstr "No project id provided, cannot check auth."
+
+msgid "No datasets found"
+msgstr "No projects found"
+
+msgid "No datasets found for \"{query}\""
+msgstr "No projects found for \"{query}\""
+
+msgid "No edited datasets"
+msgstr "No edited projects"
+
+msgid "No groups"
+msgstr "No platforms"
+
+msgid "No groups found"
+msgstr "No platforms found"
+
+msgid "No groups found for \"{query}\""
+msgstr "No platforms found for \"{query}\""
+
+msgid "No Organization"
+msgstr "No Theme"
+
+msgid "No organization"
+msgstr "No theme"
+
+msgid "No organizations found"
+msgstr "No themes found"
+
+msgid "No organizations found for \"{query}\""
+msgstr "No themes found for \"{query}\""
+
+msgid "Number of Datasets"
+msgstr "Number of Projects"
+
+msgid "Number of datasets"
+msgstr "Number of projects"
+
+msgid "Organization"
+msgstr "Theme"
+
+msgid "organization"
+msgstr "theme"
+
+msgid "Organization cannot be deleted while it still has datasets"
+msgstr "Theme cannot be deleted while it still has projects"
+
+msgid "Organization does not exist"
+msgstr "Theme does not exist"
+
+msgid "Organization Form"
+msgstr "Theme Form"
+
+msgid "Organization not found"
+msgstr "Theme not found"
+
+msgid "Organization was not found."
+msgstr "Theme was not found."
+
+msgid "Organizations"
+msgstr "Themes"
+
+msgid "Remove dataset from this group"
+msgstr "Remove project from this platform"
+
+msgid "Save Group"
+msgstr "Save Platform"
+
+msgid "Save Organization"
+msgstr "Save Theme"
+
+msgid "Search datasets"
+msgstr "Search projects"
+
+msgid "Search Datasets..."
+msgstr "Search Projects..."
+
+msgid "Search datasets..."
+msgstr "Search projects..."
+
+msgid "Search groups..."
+msgstr "Search platforms..."
+
+msgid "Search organizations..."
+msgstr "Search themes..."
+
+msgid "Sorry no datasets found for \"{query}\""
+msgstr "Sorry no projects found for \"{query}\""
+
+msgid "That group name or ID does not exist."
+msgstr "That platform name or ID does not exist."
+
+msgid "The <i>data license</i> you select above only applies to the contents of any resource files that you add to this dataset. By submitting this form, you agree to release the <i>metadata</i> values that you enter into the form under the <a href=\"http://opendatacommons.org/licenses/odbl/1-0/\">Open Database License</a>."
+msgstr "The <i>data license</i> you select above only applies to the contents of any resource files that you add to this project. By submitting this form, you agree to release the <i>metadata</i> values that you enter into the form under the <a href=\"http://opendatacommons.org/licenses/odbl/1-0/\">Open Database License</a>."
+
+msgid "The dataset {id} could not be found."
+msgstr "The project {id} could not be found."
+
+msgid "There are currently no groups for this site"
+msgstr "There are currently no platforms for this site"
+
+msgid "There are currently no organizations for this site"
+msgstr "There are currently no themes for this site"
+
+msgid "There are no groups associated with this dataset"
+msgstr "There are no platforms associated with this project"
+
+msgid "There are no organizations to which you can assign this dataset."
+msgstr "There are no themes to which you can assign this project."
+
+msgid "There are no {object_type}s associated with this dataset"
+msgstr "There are no {object_type}s associated with this project"
+
+msgid "There is no description for this dataset"
+msgstr "There is no description for this project"
+
+msgid "There is no description for this organization"
+msgstr "There is no description for this theme"
+
+msgid "This dataset has no data"
+msgstr "This project has no data"
+
+msgid "This dataset satisfies the Open Definition."
+msgstr "This project satisfies the Open Definition."
+
+msgid "This organization has no datasets associated to it"
+msgstr "This theme has no projects associated to it"
+
+msgid "Total datasets"
+msgstr "Total projects"
+
+msgid "Total Number of Datasets"
+msgstr "Total Number of Projects"
+
+msgid "Total number of Datasets"
+msgstr "Total number of Projects"
+
+msgid "Trying to create an organization as a group"
+msgstr "Trying to create a theme as a platform"
+
+msgid "Unauthorized to add member to group %s"
+msgstr "Unauthorized to add member to platform %s"
+
+msgid "Unauthorized to create a group"
+msgstr "Unauthorized to create a platform"
+
+msgid "Unauthorized to create group %s members"
+msgstr "Unauthorized to create platform %s members"
+
+msgid "Unauthorized to delete group %s"
+msgstr "Unauthorized to delete platform %s"
+
+msgid "Unauthorized to delete group %s members"
+msgstr "Unauthorized to delete platform %s members"
+
+msgid "Unauthorized to update a dataset"
+msgstr "Unauthorized to update a project"
+
+msgid "Unauthorized to update dataset"
+msgstr "Unauthorized to update project"
+
+msgid "Update Dataset"
+msgstr "Update Project"
+
+msgid "Update Group"
+msgstr "Update Platform"
+
+msgid "Update Organization"
+msgstr "Update Theme"
+
+msgid "User %s not authorized to add collaborators to this dataset"
+msgstr "User %s not authorized to add collaborators to this project"
+
+msgid "User %s not authorized to add dataset to this organization"
+msgstr "User %s not authorized to add project to this theme"
+
+msgid "User %s not authorized to change state of group %s"
+msgstr "User %s not authorized to change state of platform %s"
+
+msgid "User %s not authorized to create groups"
+msgstr "User %s not authorized to create platforms"
+
+msgid "User %s not authorized to create organizations"
+msgstr "User %s not authorized to create themes"
+
+msgid "User %s not authorized to create resources on dataset %s"
+msgstr "User %s not authorized to create resources on project %s"
+
+msgid "User %s not authorized to delete group %s"
+msgstr "User %s not authorized to delete platform %s"
+
+msgid "User %s not authorized to delete groups"
+msgstr "User %s not authorized to delete platforms"
+
+msgid "User %s not authorized to delete organization %s"
+msgstr "User %s not authorized to delete theme %s"
+
+msgid "User %s not authorized to delete organizations"
+msgstr "User %s not authorized to delete themes"
+
+msgid "User %s not authorized to edit group %s"
+msgstr "User %s not authorized to edit platform %s"
+
+msgid "User %s not authorized to edit organization %s"
+msgstr "User %s not authorized to edit theme %s"
+
+msgid "User %s not authorized to edit permissions of group %s"
+msgstr "User %s not authorized to edit permissions of platform %s"
+
+msgid "User %s not authorized to edit these groups"
+msgstr "User %s not authorized to edit these platforms"
+
+msgid "User %s not authorized to list collaborators from this dataset"
+msgstr "User %s not authorized to list collaborators from this project"
+
+msgid "User %s not authorized to read group %s"
+msgstr "User %s not authorized to read platform %s"
+
+msgid "User %s not authorized to remove collaborators from this dataset"
+msgstr "User %s not authorized to remove collaborators from this project"
+
+msgid "User hasn't created any datasets."
+msgstr "User hasn't created any projects."
+
+msgid "User isn't a member of any groups."
+msgstr "User isn't a member of any platforms."
+
+msgid "User isn't a member of any organizations."
+msgstr "User isn't a member of any themes."
+
+msgid "Users Creating Most Datasets"
+msgstr "Users Creating Most Projects"
+
+msgid "View dataset"
+msgstr "View project"
+
+msgid "Viewing datasets of type \"{package_type}\" is not supported ({file_!r})."
+msgstr "Viewing projects of type \"{package_type}\" is not supported ({file_!r})."
+
+msgid "What are datasets?"
+msgstr "What are projects?"
+
+msgid "What are Groups?"
+msgstr "What are Platforms?"
+
+msgid "What are Organizations?"
+msgstr "What are Themes?"
+
+msgid "You are not a member of any groups."
+msgstr "You are not a member of any platforms."
+
+msgid "You are not a member of any organizations."
+msgstr "You are not a member of any themes."
+
+msgid "You can use CKAN Groups to create and manage collections of datasets. This could be to catalogue datasets for a particular project or team, or on a particular theme, or as a very simple way to help people find and search your own published datasets."
+msgstr "Platforms are the specialist units that support icipe's research across all Themes. A project can be linked to more than one Platform."
+
+msgid "You cannot add a dataset to this organization"
+msgstr "You cannot add a project to this theme"
+
+msgid "You cannot move this dataset to another organization"
+msgstr "You cannot move this project to another theme"
+
+msgid "You haven't created any datasets."
+msgstr "You haven't created any projects."
+
+msgid "Your profile lets other CKAN users know about who you are and what you do."
+msgstr "Your profile lets other portal users know about who you are and what you do."

@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{# icipe: Theme cards count Projects, not Datasets (spec 0002, AC-3).
+   New msgids, since the catalog cannot hold plural strings. #}
+{% block datasets %}
+  {% if organization.package_count %}
+    <strong class="count">{{ ungettext('{num} Project', '{num} Projects', organization.package_count).format(num=organization.package_count) }}</strong><br/>
+  {% else %}
+    <span class="count">{{ _('0 Projects') }}</span><br/>
+  {% endif %}
+{% endblock %}

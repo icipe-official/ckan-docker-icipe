@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{# icipe: Platform cards count Projects, not Datasets (spec 0002, AC-3).
+   New msgids, since the catalog cannot hold plural strings. #}
+{% block datasets %}
+  {% if group.package_count %}
+    <strong class="count">{{ ungettext('{num} Project', '{num} Projects', group.package_count).format(num=group.package_count) }}</strong><br/>
+  {% elif group.package_count == 0 %}
+    <span class="count">{{ _('0 Projects') }}</span><br/>
+  {% endif %}
+{% endblock %}

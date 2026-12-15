@@ -1,0 +1,30 @@
+{#- icipe: full replacement of core's emails/invite_user.txt. Names the Theme
+    or Platform instead of the raw group type (spec 0002, AC-6). The mailer
+    passes group_type already translated (_('organization') or _('group')),
+    which the icipe catalog turns into 'theme' or 'platform'. -#}
+{%- if group_type in ('organization', 'theme') -%}
+  {%- set group_label = _('Theme') -%}
+{%- elif group_type in ('group', 'platform') -%}
+  {%- set group_label = _('Platform') -%}
+{%- else -%}
+  {%- set group_label = group_type|title -%}
+{%- endif -%}
+{% trans %}
+Dear {{ user_name }},
+
+You have been invited to {{ site_title }}.
+
+A user has already been created for you with the username {{ user_name }}. You can change it later.
+
+You have been added to the {{ group_label }} {{ group_title }} with the following role: {{ role_name }}.
+
+To accept this invite, please reset your password at:
+
+   {{ reset_link }}
+
+
+Have a nice day.
+
+--
+Message sent by {{ site_title }} ({{ site_url }})
+{% endtrans %}
