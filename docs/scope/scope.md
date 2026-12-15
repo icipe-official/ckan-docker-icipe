@@ -7,7 +7,8 @@ Coarse list of what to build. `/scope` owns this file; `/architect` and `/develo
 | Feature | Status | Spec |
 |---|---|---|
 | icipe wording across the portal | done | [0002](../specs/0002-portal-wording-icipe-terms/index.md) |
-| icipe terms in the visitor's language | planned |  |
+| icipe terms in the visitor's language | in-progress | [0003](../specs/0003-icipe-terms-translated/index.md) |
+| Schema text in the visitor's language | planned |  |
 | Platform form placeholder | planned |  |
 | Test DB guard for every test file | planned |  |
 | Invite email against real mail | planned |  |
@@ -30,15 +31,31 @@ Spec: [0002](../specs/0002-portal-wording-icipe-terms/index.md) · from spec 000
 - [x] Review it: /check review icipe wording across the portal (approve with nits, [docs/reviews/2026-12-15-master.md](../reviews/2026-12-15-master.md))
 - [x] Test it: /test icipe wording across the portal
 
-## icipe terms in the visitor's language · planned · needs a decision
+## icipe terms in the visitor's language · in-progress
 
-Show Projects, Themes, Platforms and every other string in the icipe override catalog in the language the visitor picked, not only in English. UI strings only: project titles and descriptions (user content) and the `/ckan-admin/config` intro and About text stay out. Today the override catalog exists only for `en`, so every other locale falls back to the English icipe terms.
+Show Projects, Themes, Platforms and every other string in the icipe override catalog in the language the visitor picked, not only in English. UI strings only: project titles and descriptions (user content) and the `/ckan-admin/config` intro and About text stay out. French first, as the trial; every other language keeps the English icipe terms.
 
-Done when: for each chosen language, every msgid in the icipe override catalog shows translated on the pages spec 0002 covers, plural forms stay correct, and any language without a translation still shows today's English icipe terms (spec 0002 AC-5, AC-8), with the leak guard test still passing.
+Done when: French is reviewed by a named native speaker and released, every icipe string shows in French on the pages spec 0002 covers with correct plurals, untranslated languages still show the English icipe terms, and the leak guard passes in fr and es.
 
-Open decision for `/architect`: which languages (a shortlist vs all 56 core locales), and who supplies and reviews the translations.
+Spec: [0003](../specs/0003-icipe-terms-translated/index.md)
 
-- [ ] Design it (spec): /architect icipe terms in the visitor's language
+- [x] Design it (spec)
+- [ ] Build it: /develop icipe terms in the visitor's language
+  - [ ] Pipeline built and verified (fr draft, off RELEASED): `.pot`, merge, `--preview`, check rules, `--sync`, `--coverage`, `--check-stamps` in the Dockerfile, fr draft and glossary, tests (AC-1 to AC-14)
+  - [ ] fr reviewed and released: named reviewer confirms glossary and clears fuzzy, fr in RELEASED, deploy, production `/fr/` sweep (AC-15, AC-1, AC-2). The feature is done only here.
+- [ ] Verify it: /check verify icipe terms in the visitor's language
+- [ ] Review it: /check review icipe terms in the visitor's language
+- [ ] Test it: /test icipe terms in the visitor's language
+
+## Schema text in the visitor's language · planned
+
+Translate our own scheming schema text (labels, help text, placeholders in `ckan_dataset.yaml` and `theme.yaml`) in released languages. Country names come from Babel's CLDR territory names, so a reviewer checks only the about 50 hand written texts. Catalog work only, once spec 0003's pipeline is built: add the two files to `SCHEMA_SOURCES`, then `--sync`.
+
+Done when: in every released language, the Project and Theme forms show translated schema text, and `--check` passes.
+
+from spec 0003
+
+- [ ] Build it: /develop schema text in the visitor's language (after icipe terms in the visitor's language)
 
 ## Platform form placeholder · planned
 
@@ -63,3 +80,9 @@ The invite email wording passed review, but no invite has ever been sent through
 Done when: an invite sent from the portal reaches a real inbox with icipe wording, working links, and no "CKAN" text.
 
 - [ ] Verify it: /check verify invite email against real mail (needs real SMTP settings first)
+
+## Deferred
+
+- Portuguese (pt_PT or pt_BR, the reviewer chooses) and Amharic (am) translations: catalog work on spec 0003's pipeline, each only once a native reviewer is named. From spec 0003.
+- Swahili and Arabic translations: Swahili has no core CKAN locale; Arabic needs a right to left check of our CSS and template copies first. From spec 0003.
+- Pin `ckan/ckan-base` to an exact 2.11.x tag and `ckanext-scheming` to a version in both Dockerfiles, so msgid changes arrive only with a deliberate bump. From spec 0003.
