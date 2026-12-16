@@ -9,10 +9,12 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] JavaScript off, open the download URL → message that the download needs JavaScript or a login → AC-13
 - [ ] Block the pass cookie (or block cookies for the site) → after one reload the page says "Cookies are required", no reload loop → AC-13
 - [ ] Click "Log in to skip this check" on `/fr/dataset/.../download/<non ASCII name>.csv`, log in → back on the same `/fr/` URL and the file downloads → AC-13
-- [ ] Private window, resource page of an image, a text file and a PDF → each preview appears with no click; downloading that file afterwards needs no second solve → AC-9
+- [ ] Private window, resource page of an image, a text file and a PDF → each preview appears with no click; each view solves on its own (one `pass issued` log line per view); downloading that file afterwards needs no second solve → AC-9
+- [ ] Private window, the image and PDF views show inside iframes (not inline) → AC-9
 - [ ] Fresh private window, open a view's Fullscreen URL directly → short "Loading the preview…", then the preview → AC-9
 - [ ] JavaScript off, resource page with a preview → the preview area says the preview needs JavaScript or a login → AC-9
-- [ ] With a preview open, delete the pass (cookie or Redis key), reload the preview iframe → it solves again once and shows the preview → AC-9
+- [ ] With a preview open, delete the pass (cookie or Redis key), reload the preview iframe → it solves again by itself and shows the preview → AC-9
+- [ ] Paste a view's Embed code into a page served from another origin (for example `python3 -m http.server` on another port), open it in a private window → the frame shows the cookies or error message with the login link, never the file, no reload loop → AC-9
 - [ ] Logged in, resource page of an image or PDF → CKAN's normal inline view, no challenge → AC-6, AC-9
 - [ ] Through the local production compose (`https://localhost:8443`), the pass POST works from a normal browser; with `Referrer-Policy: no-referrer` the page reloads once then shows an error, never loops → AC-13
 
@@ -20,6 +22,7 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] `curl -i` an upload's `/download`, `/download/<file>` and `/fr/dataset/.../download/<file>` → 403, challenge HTML, final `Cache-Control: no-store, private` (no `public`, no `max-age`) → AC-1
 - [ ] `curl -I` the same URL → 403, `Cache-Control: no-store, private` → AC-1
 - [ ] `curl -f -o x <download URL>` → exit code 22; `wget <download URL>` → no file saved → AC-1
+- [ ] `curl -i` a view page `/dataset/<id>/resource/<rid>/view/<view_id>` of an upload, no cookie → 403, preview challenge HTML, `Cache-Control: no-store, private` → AC-9
 - [ ] With a pass for A, `curl` B with the same cookie → 403 → AC-3
 - [ ] With a pass: full GET (200), `curl -r 0-99` (206, 100 bytes), HEAD (200), each `Cache-Control: no-store, private` → AC-4
 - [ ] Set `CKANEXT__ICIPE__DOWNLOAD_GATE__PASS_TTL=60`, recreate, earn a pass, wait 70 s → next request 403; the pass key TTL never grows on use (`redis-cli TTL icipe:dlgate:pass:<token>:<rid>` only falls) → AC-4
@@ -62,4 +65,4 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] Account creation guard: both settings checked → value: bools
 
 ## Acceptance-criteria coverage
-- AC-1 … curl forms, HEAD, curl -f, wget · AC-2 … private window download · AC-3 … pass for A on B · AC-4 … repeat, Range, HEAD, expiry · AC-5 … reuse, cross resource, garbage · AC-6 … tokens, session, fake creds, deleted user · AC-7 … private, deleted, unknown, pass then private · AC-8 … link redirect, API, pages · AC-9 … previews, Fullscreen, no JS, re solve, logged in inline · AC-10 … startup refusals, Redis stopped and paused · AC-11 … off switch · AC-12 … log lines · AC-13 … page content, no JS, cookies, login round trip, CSRF behind nginx · AC-14 … production sweep · AC-15 … account creation guard · AC-16 … URL forms, project mismatch · AC-17 … made up token
+- AC-1 … curl forms, HEAD, curl -f, wget · AC-2 … private window download · AC-3 … pass for A on B · AC-4 … repeat, Range, HEAD, expiry · AC-5 … reuse, cross resource, garbage · AC-6 … tokens, session, fake creds, deleted user · AC-7 … private, deleted, unknown, pass then private · AC-8 … link redirect, API, pages · AC-9 … previews, Fullscreen, no JS, re solve, logged in inline, view page 403, embed message · AC-10 … startup refusals, Redis stopped and paused · AC-11 … off switch · AC-12 … log lines · AC-13 … page content, no JS, cookies, login round trip, CSRF behind nginx · AC-14 … production sweep · AC-15 … account creation guard · AC-16 … URL forms, project mismatch · AC-17 … made up token

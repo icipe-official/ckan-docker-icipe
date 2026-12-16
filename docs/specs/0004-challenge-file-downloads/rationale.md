@@ -105,6 +105,15 @@ Some choices in the conversation changed the starting leanings. The pass grew fr
 - **CSRF**: keep CKAN's default protection on the pass POST, with the token in the `X-CSRFToken` header and one page reload when it has expired. Runner up: exempt the blueprint, since a forged POST could only give the victim a pass.
 - **Cookie path**: `Path=/`, not `/dataset/`, because production serves locale prefixed URLs (`/fr/dataset/...` answers 200), and the cookie holds no rights by itself. Runner up: `Path=/dataset/` plus one cookie per locale, which is fragile.
 
+### Preview design changed during the build (2026-12-16)
+
+The first design solved once per resource page: iframes rendered with `data-src`, one hidden widget, then every `src` filled in, plus an override of CKAN's view page template and a HEAD check to notice an expired pass. The build found a simpler shape and the spec now records it: the gate covers the view page itself, which answers a visitor without a pass with a small self solving challenge and then reloads into the preview. Why:
+- The view page is the one URL behind every preview (the resource page iframe, Fullscreen, Embed), so one rule covers all three.
+- CKAN renders some views (image, PDF) inline, not in an iframe. Inline, they fetch `/download/` straight away and would get the 403 HTML. Forcing them into a view page iframe for anonymous visitors puts them behind the same rule.
+- No script on the resource page, no second template override, and no expiry detection: loading the view page again solves again.
+
+The cost, accepted: one solve per view instead of one per page, so a resource page with several views runs several puzzles at once. A side finding: embeds on other websites can't work for anonymous visitors at all (the browser withholds `SameSite=Lax` cookies in cross site frames), not "only with an existing pass" as first written.
+
 ### Cross check (2026-12-16)
 
 A read only review by a second model (Sonnet), checked against CKAN 2.11.7 source, found gaps that were all fixed in `index.md` at the engineer's direction:
