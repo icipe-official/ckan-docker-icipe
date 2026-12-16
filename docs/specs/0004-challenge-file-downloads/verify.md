@@ -17,7 +17,7 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [x] With a preview open, delete the pass (cookie or Redis key), reload the preview iframe → it solves again by itself and shows the preview → AC-9 · ✓ 2026-12-16: Redis key deleted 1.9 s and 33.7 s after the solve, and the cookie deleted: each reload ran challenge, POST 204, HEAD 200, GET 200, one `pass issued` line
 - [x] Paste a view's Embed code into a page served from a different site, not just another port (CKAN on `localhost`, the page on `127.0.0.1`, for example `python3 -m http.server 8765` opened as `http://127.0.0.1:8765/`; `localhost` on another port is the same site and still gets the cookies), open it in a private window → the frame shows the cookies or error message with the login link, never the file, no reload loop → AC-9 · ✓ 2026-12-16: CSRF 400, one reload, CSRF 400, then "The check did not work" with the login link (`target=_top`); still 2 view GETs after 5 s more; no file
 - [x] Logged in, resource page of an image or PDF → CKAN's normal inline view, no challenge → AC-6, AC-9 · ✓ 2026-12-16: image inline as CKAN's `<img>` (200), PDF view loads the file (200), no gate log lines
-- [ ] Through the local production compose (`https://localhost:8443`), the pass POST works from a normal browser; with `Referrer-Policy: no-referrer` the page reloads once then shows an error, never loops → AC-13
+- [ ] Through the local production compose (`https://localhost:8443`), the pass POST works from a normal browser; with `Referrer-Policy: no-referrer` the page reloads once then shows an error, never loops → AC-13 · 2026-12-16: build step 5 browser check through nginx passed; the `no-referrer` case is not recorded separately, so this stays open
 
 ## Commands
 - [ ] `curl -i` an upload's `/download`, `/download/<file>` and `/fr/dataset/.../download/<file>` → 403, challenge HTML, final `Cache-Control: no-store, private` (no `public`, no `max-age`) → AC-1
@@ -41,7 +41,14 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] `CKAN__AUTH__CREATE_USER_VIA_WEB=true`, then `CKAN__AUTH__CREATE_USER_VIA_API=true` → CKAN refuses to start with the account creation message pointing at spec 0004 → AC-15
 - [ ] Earn a pass via the URL with the project name, download via the URL with the project id (and the reverse) → 200 both; POST a valid solution to `download-pass` under another project's id → 404 → AC-16
 - [ ] `curl --cookie icipe_dl_pass=<43 made up chars>` download → 403; solve with that cookie → response sets a different token → AC-17
-- [ ] Production, after deploy: anonymous `curl -i` to a real upload on `https://data.icipe.org/dataset/...` and `/fr/dataset/...`, twice each → 403 and challenge HTML every time, not nginx's error page or a cached copy; a browser gets the file after the solve; a logged in browser gets it directly → AC-14
+- [x] Production, after deploy: anonymous `curl -i` to a real upload on `https://data.icipe.org/dataset/...` and `/fr/dataset/...`, twice each → 403 and challenge HTML every time, not nginx's error page or a cached copy; a browser gets the file after the solve; a logged in browser gets it directly → AC-14 · ✓ 2026-12-16: `/dataset/` and `/fr/dataset/` each gave 403 challenge with `Cache-Control: no-store, private`, twice each (not cached); `curl -f` exits 22; `status_show` 200; a private window browser got the file after the solve on both forms; a logged in browser got it directly
+
+## Deploy record (build step 6, 2026-12-16)
+- VM pulled `1c65d76`; `CKANEXT__ICIPE__DOWNLOAD_GATE__SECRET` was already in `.env` (length 64); `ckan` rebuilt and started cleanly.
+- Host proxy check (step 6.1), no host change needed:
+  - (a) the `/dataset/` location `~* "^/([a-z]{2}(_[A-Z]{2})?/)?dataset/"` also matches `/fr/dataset/` and is uncached.
+  - (b) `location /` has `proxy_cache_valid 30m` but no `proxy_ignore_headers`, so a `private` or `no-store` answer is never cached.
+  - (c) no `proxy_intercept_errors` and no `error_page`, so the 403 page arrives unchanged.
 
 ## Value sourcing
 - [ ] Endpoint match: a non download endpoint under `/dataset/` (resource page) is never gated; both `resource.download` and `dataset_resource.download` are → value: endpoint name

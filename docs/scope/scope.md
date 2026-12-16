@@ -41,11 +41,11 @@ Done when: a client that cannot pass the challenge never receives an uploaded fi
 Spec: [0004](../specs/0004-challenge-file-downloads/index.md) · code in `ckan/src/ckanext-icipecustomization/`
 
 - [x] Design it (spec)
-- [ ] Build it: /develop challenge before file downloads
+- [x] Build it: /develop challenge before file downloads
   - [x] Config, startup guards and a thin 403 gate for anonymous upload downloads (AC-1, AC-6, AC-7, AC-8, AC-10, AC-11, AC-15, AC-16)
   - [x] ALTCHA puzzle, passes in Redis and the challenge page (AC-2, AC-3, AC-4, AC-5, AC-12, AC-13, AC-17); difficulty not yet tuned on a phone
   - [x] Previews solve in the background (AC-9); built as view pages that solve themselves, not data-src iframes, spec text owes an update
-  - [ ] Local check behind nginx, host proxy check, deploy and production sweep (AC-14)
+  - [x] Local check behind nginx, host proxy check, deploy and production sweep (AC-14): deployed 1c65d76 on 2026-12-16, host proxy needed no change, production sweep PASS
 - [ ] Verify it: /check verify challenge before file downloads
 - [x] Review it: /check review challenge before file downloads (changes requested, [docs/reviews/2026-12-16-master-download-gate.md](../reviews/2026-12-16-master-download-gate.md))
 - [x] Test it: /test challenge before file downloads
