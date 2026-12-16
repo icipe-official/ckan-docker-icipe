@@ -47,7 +47,7 @@ Spec: [0004](../specs/0004-challenge-file-downloads/index.md) · code in `ckan/s
   - [x] Previews solve in the background (AC-9); built as view pages that solve themselves, not data-src iframes, spec text owes an update
   - [ ] Local check behind nginx, host proxy check, deploy and production sweep (AC-14)
 - [ ] Verify it: /check verify challenge before file downloads
-- [ ] Review it: /check review challenge before file downloads
+- [x] Review it: /check review challenge before file downloads (changes requested, [docs/reviews/2026-12-16-master-download-gate.md](../reviews/2026-12-16-master-download-gate.md))
 - [x] Test it: /test challenge before file downloads
 
 ## icipe terms in the visitor's language · paused
