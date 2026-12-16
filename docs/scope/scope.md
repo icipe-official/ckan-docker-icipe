@@ -7,7 +7,7 @@ Coarse list of what to build. `/scope` owns this file; `/architect` and `/develo
 | Feature | Status | Spec |
 |---|---|---|
 | icipe wording across the portal | done | [0002](../specs/0002-portal-wording-icipe-terms/index.md) |
-| Challenge before file downloads | planned |  |
+| Challenge before file downloads | in-progress | [0004](../specs/0004-challenge-file-downloads/index.md) |
 | icipe terms in the visitor's language | paused | [0003](../specs/0003-icipe-terms-translated/index.md) |
 | Schema text in the visitor's language | planned |  |
 | Platform form placeholder | planned |  |
@@ -32,13 +32,23 @@ Spec: [0002](../specs/0002-portal-wording-icipe-terms/index.md) · from spec 000
 - [x] Review it: /check review icipe wording across the portal (approve with nits, [docs/reviews/2026-12-15-master.md](../reviews/2026-12-15-master.md))
 - [x] Test it: /test icipe wording across the portal
 
-## Challenge before file downloads · planned
+## Challenge before file downloads · in-progress
 
 Ask visitors to pass a quick bot challenge (reCAPTCHA or similar) before they download a file stored on the portal, so bots and scrapers stop pulling large files. Real people pass quickly. Adapted from an existing implementation in another project, which you share at design time. Only uploaded files (the `/download/` route) are covered. External links and the API (including resource URLs returned by `package_show` and `resource_show`) are not protected; the spec should say so plainly so nobody assumes otherwise. Related: spec 0001 already runs Anubis in front of filtered searches.
 
 Done when: a client that cannot pass the challenge never receives an uploaded file, a real browser gets the file after passing it, external links and the API behave as before, and the spec records that adding datastore or datatablesview to `CKAN__PLUGINS` needs a new decision first on gating `datastore_search`, dump and export.
 
-- [ ] Design it: /architect challenge before file downloads
+Spec: [0004](../specs/0004-challenge-file-downloads/index.md) · code in `ckan/src/ckanext-icipecustomization/`
+
+- [x] Design it (spec)
+- [ ] Build it: /develop challenge before file downloads
+  - [ ] Config, startup guards and a thin 403 gate for anonymous upload downloads (AC-1, AC-6, AC-7, AC-8, AC-10, AC-11, AC-15, AC-16)
+  - [ ] ALTCHA puzzle, passes in Redis and the challenge page (AC-2, AC-3, AC-4, AC-5, AC-12, AC-13, AC-17)
+  - [ ] Previews solve in the background (AC-9)
+  - [ ] Local check behind nginx, host proxy check, deploy and production sweep (AC-14)
+- [ ] Verify it: /check verify challenge before file downloads
+- [ ] Review it: /check review challenge before file downloads
+- [ ] Test it: /test challenge before file downloads
 
 ## icipe terms in the visitor's language · paused
 
@@ -95,3 +105,4 @@ Done when: an invite sent from the portal reaches a real inbox with icipe wordin
 - Portuguese (pt_PT or pt_BR, the reviewer chooses) and Amharic (am) translations: catalog work on spec 0003's pipeline, each only once a native reviewer is named. From spec 0003.
 - Swahili and Arabic translations: Swahili has no core CKAN locale; Arabic needs a right to left check of our CSS and template copies first. From spec 0003.
 - Pin `ckan/ckan-base` to an exact 2.11.x tag and `ckanext-scheming` to a version in both Dockerfiles, so msgid changes arrive only with a deliberate bump. From spec 0003.
+- A limit on issuing download passes, only if a week of `icipe download gate:` log lines shows abuse. From spec 0004.
