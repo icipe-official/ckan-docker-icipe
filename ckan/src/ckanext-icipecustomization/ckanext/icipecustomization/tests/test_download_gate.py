@@ -15,6 +15,8 @@ database, never your dev data (same command as test_wording.py):
 
     bin/compose exec ckan-dev bash -c 'cd /srv/app/src_extensions/ckanext-icipecustomization && CKAN_SQLALCHEMY_URL=${CKAN_SQLALCHEMY_URL%/*}/ckan_test CKAN_SITE_ID=ckan_test CKAN_REDIS_URL=redis://redis:6379/2 python -m pytest --ckan-ini=test.ini ckanext/icipecustomization/tests'
 """
+import base64
+import json
 import logging
 import os
 import re
@@ -540,6 +542,37 @@ def test_expired_and_badly_signed_solutions_are_invalid(app, portal):
         assert pass_cookie(res) is None
 
 
+def tampered(payload, field, value):
+    """The payload with one signed challenge parameter changed, signature
+    and solution kept."""
+    data = json.loads(base64.b64decode(payload))
+    data["challenge"]["parameters"][field] = value
+    return base64.b64encode(json.dumps(data).encode()).decode()
+
+
+@pytest.mark.parametrize("field, value", [
+    ("cost", 2),
+    ("algorithm", "SHA-256"),
+    ("keyPrefix", ""),
+    ("keyLength", 1),
+    ("expiresAt", int(time.time()) + 86400),
+    ("data", {"rid": "00000000-0000-0000-0000-000000000000"}),
+])
+def test_tampered_payload_is_invalid(app, portal, caplog, field, value):
+    """covers: AC-5. Changing any signed parameter (a cheaper cost, another
+    algorithm, an empty key prefix, a later expiry, another resource) while
+    keeping the signature is refused as a bad signature."""
+    caplog.set_level(logging.WARNING, logger=LOGGER)
+    client = app.test_client()
+    page = gate_page(client.get(dl(portal, "a")))
+    payload = solve(client, page["challenge_url"])
+    res = post_pass(client, page, tampered(payload, field, value))
+    assert res.status_code == 400 and res.json == INVALID
+    assert pass_cookie(res) is None
+    assert "reason=bad_signature" in caplog.text
+    assert client.get(dl(portal, "a")).status_code == 403
+
+
 def test_pass_under_another_project_is_404(app, portal):
     """covers: AC-16"""
     client = app.test_client()
@@ -709,13 +742,58 @@ def test_active_user_token_gets_the_file(app, portal):
 
 
 def test_logged_in_session_gets_the_file(app, portal):
-    """covers: AC-6"""
+    """covers: AC-6, AC-14. The answer is no-store, private, like a gated
+    one, so no proxy keeps the file."""
     factories.User(name="gate-session", password="correct123")
     client = app.test_client()
     client.post("/user/login",
                 data={"login": "gate-session", "password": "correct123"})
-    res = client.get(dl(portal, "a"))
+    for prefix in ("", "/fr"):
+        res = client.get(dl(portal, "a", filename="a.csv", prefix=prefix))
+        assert res.status_code == 200 and res.data == FILE_A
+        assert res.headers["Cache-Control"] == NO_STORE
+
+
+@pytest.mark.parametrize("prefix", ["", "/fr"])
+def test_token_download_is_no_store(app, portal, prefix):
+    """covers: AC-6, AC-14. A token download (200, 206, HEAD) and a token
+    view page are no-store, private on /dataset/ and /fr/dataset/: the host
+    nginx caches /fr/ paths, and an exempt answer marked public would let it
+    serve the file to the next anonymous visitor."""
+    user = _user("gate-token-%s" % (prefix.strip("/") or "en"))
+    auth = {"Authorization": user["token"]}
+    client = app.test_client()
+    url = dl(portal, "a", filename="a.csv", prefix=prefix)
+
+    res = client.get(url, headers=auth)
     assert res.status_code == 200 and res.data == FILE_A
+    assert res.headers["Cache-Control"] == NO_STORE
+
+    res = client.get(url, headers=dict(auth, Range="bytes=0-99"))
+    assert res.status_code == 206 and res.data == FILE_A[:100]
+    assert res.headers["Cache-Control"] == NO_STORE
+
+    res = client.head(url, headers=auth)
+    assert res.status_code == 200
+    assert res.headers["Cache-Control"] == NO_STORE
+
+    res = client.get(view_url(portal, prefix=prefix), headers=auth)
+    assert res.status_code == 200
+    assert res.headers["Cache-Control"] == NO_STORE
+
+    # The anonymous request right after still gets the challenge.
+    res = app.test_client().get(url)
+    assert res.status_code == 403 and FILE_A not in res.data
+
+
+def test_token_link_redirect_is_left_alone(app, portal):
+    """covers: AC-8. Only uploads get the gate's cache header."""
+    user = _user("gate-link")
+    res = app.test_client().get(dl(portal, "link"),
+                                headers={"Authorization": user["token"]},
+                                follow_redirects=False)
+    assert res.status_code in (301, 302)
+    assert "no-store" not in res.headers.get("Cache-Control", "")
 
 
 @pytest.mark.parametrize("how", ["made up token", "fake session",
@@ -817,6 +895,22 @@ def test_redis_down_answers_503_no_store(app, portal, monkeypatch):
     assert res.status_code == 200
 
 
+@pytest.mark.parametrize("url_value", ["", "not a redis url"])
+def test_missing_redis_url_answers_503(app, portal, monkeypatch, url_value):
+    """covers: AC-10. No usable ckan.redis.url is a 503, not a 500."""
+    client = app.test_client()
+    page = gate_page(client.get(dl(portal, "a")))
+    monkeypatch.setattr(dg, "_redis_client", None)
+    monkeypatch.setitem(toolkit.config, "ckan.redis.url", url_value)
+
+    for res in (client.get(dl(portal, "a")),
+                client.get(page["challenge_url"]),
+                post_pass(client, page, "garbage")):
+        assert res.status_code == 503
+        assert res.headers["Cache-Control"] == NO_STORE
+        monkeypatch.setattr(dg, "_redis_client", None)
+
+
 # -- off switch (AC-11) -----------------------------------------------------
 
 @pytest.mark.ckan_config("ckanext.icipe.download_gate.enabled", "false")
@@ -874,6 +968,20 @@ def test_login_link_returns_to_the_same_fr_url(app, portal):
     assert link.get_text() and link["target"] == "_top"
     target = parse_qs(urlsplit(link["href"]).query)["next"][0]
     assert unquote(target) == url
+
+
+@pytest.mark.parametrize("filename", ["a%3Fb.csv", "a%23b.csv",
+                                      "a%25b.csv"])
+def test_login_link_keeps_an_encoded_question_mark_or_hash(app, portal,
+                                                          filename):
+    """covers: AC-13. An encoded ?, # or % in the filename stays in the
+    path, so the login next value is the whole URL, not cut short."""
+    url = dl(portal, "a", filename=filename, prefix="/fr")
+    soup = BeautifulSoup(app.get(url, status=403).body, "html.parser")
+    link = soup.find("a", href=re.compile(r"/user/login"))
+    query = parse_qs(urlsplit(link["href"]).query)
+    assert list(query) == ["next"]
+    assert query["next"][0] == url
 
 
 def test_page_name_falls_back_to_filename(app, portal):

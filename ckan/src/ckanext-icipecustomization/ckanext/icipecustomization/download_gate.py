@@ -18,6 +18,7 @@ import re
 import secrets
 import time
 from typing import Any, Optional
+from urllib.parse import quote
 
 import flask
 import redis
@@ -171,14 +172,26 @@ def configure(config: Any) -> None:
 
 
 def get_redis() -> redis.Redis:
-    """The plugin's own client, with 1 s timeouts (CKAN's pool has none)."""
+    """The plugin's own client, with 1 s timeouts (CKAN's pool has none).
+
+    Raises ``redis.exceptions.RedisError`` when ``ckan.redis.url`` is
+    missing or unusable, so every caller answers 503 like any Redis failure.
+    """
     global _redis_client
     if _redis_client is None:
-        _redis_client = redis.Redis.from_url(
-            toolkit.config.get("ckan.redis.url"),
-            socket_timeout=REDIS_TIMEOUT,
-            socket_connect_timeout=REDIS_TIMEOUT,
-        )
+        url = toolkit.config.get("ckan.redis.url")
+        if not url:
+            raise redis.exceptions.ConnectionError("ckan.redis.url is not set")
+        try:
+            _redis_client = redis.Redis.from_url(
+                url,
+                socket_timeout=REDIS_TIMEOUT,
+                socket_connect_timeout=REDIS_TIMEOUT,
+            )
+        except ValueError as err:
+            raise redis.exceptions.ConnectionError(
+                "ckan.redis.url is not a valid Redis URL"
+            ) from err
     return _redis_client
 
 
@@ -282,8 +295,10 @@ def render_challenge(
     rsc: dict[str, Any], filename: Optional[str], mode: str = "download"
 ) -> str:
     h = toolkit.h
-    # request.path has the locale prefix removed; url_for puts it back.
-    page_url = h.url_for(request.path)
+    # request.path is decoded and has the locale prefix removed. Quote it
+    # again so an encoded ? or # in the filename stays part of the path
+    # (and of the login next value); url_for puts the prefix back.
+    page_url = h.url_for(quote(request.path))
     return toolkit.render(
         "icipe/download_challenge.html",
         {
@@ -340,8 +355,6 @@ def gate() -> Optional[flask.Response]:
         return None
     if request.method not in ("GET", "HEAD"):
         return None
-    if _is_exempt_user():
-        return None
 
     view_args = request.view_args or {}
     rsc = _lookup(view_args.get("id", ""), view_args.get("resource_id", ""))
@@ -350,7 +363,12 @@ def gate() -> Optional[flask.Response]:
     if rsc.get("url_type") != "upload":
         return None  # external link: the view redirects, as today
 
+    # Every gated answer, exempt users included, is no-store, private: the
+    # host nginx caches locale prefixed paths such as /fr/dataset/..., and
+    # CKAN's download view (send_file) would otherwise mark the file public.
     _no_cache()
+    if _is_exempt_user():
+        return None
     try:
         if has_pass(rsc["id"]):
             return None  # the view serves the file (200 or 206) or preview
@@ -468,8 +486,8 @@ def issue_pass(id: str, resource_id: str) -> flask.Response:
     if rsc is None:
         return _not_found()
     rsc_id = rsc["id"]
-    client = get_redis()
     try:
+        client = get_redis()
         client.ping()
     except redis.exceptions.RedisError:
         log.error("%s Redis error while issuing a pass", LOG_PREFIX)
