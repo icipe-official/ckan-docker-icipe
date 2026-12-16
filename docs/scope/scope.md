@@ -48,7 +48,7 @@ Spec: [0004](../specs/0004-challenge-file-downloads/index.md) · code in `ckan/s
   - [ ] Local check behind nginx, host proxy check, deploy and production sweep (AC-14)
 - [ ] Verify it: /check verify challenge before file downloads
 - [ ] Review it: /check review challenge before file downloads
-- [ ] Test it: /test challenge before file downloads
+- [x] Test it: /test challenge before file downloads
 
 ## icipe terms in the visitor's language · paused
 
