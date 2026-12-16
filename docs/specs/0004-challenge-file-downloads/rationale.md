@@ -114,6 +114,12 @@ The first design solved once per resource page: iframes rendered with `data-src`
 
 The cost, accepted: one solve per view instead of one per page, so a resource page with several views runs several puzzles at once. A side finding: embeds on other websites can't work for anonymous visitors at all (the browser withholds `SameSite=Lax` cookies in cross site frames), not "only with an existing pass" as first written.
 
+### Cookie check changed during the build (2026-12-16)
+
+The first build noticed a pass cookie that didn't stick with a sessionStorage flag, `icipe_dl_reloaded:<rsc id>`, set before the reload: if the page came back with the flag set, it said "cookies are required". Two problems showed up. The preview iframes of one resource share one sessionStorage, so one frame's flag made its siblings stop with a false "cookies are required". And a flag left behind could block a later visit.
+
+The page now asks the server instead: after the 204 it sends a HEAD to its own URL. The gate answers HEAD exactly like GET (AC-1), so a 403 there proves the browser isn't sending the cookie, before any reload. Nothing is stored. The cost is one extra small request per solve; on a download URL it is a HEAD, so no file bytes move. Runner up: keep the flag but key it by the page path. That fixes the sibling frames, but still infers the cookie problem from a second page load rather than checking it, and still leaves state behind. The CSRF retry keeps a flag (it has to survive its own reload), now keyed by the page path for the same sibling reason.
+
 ### Cross check (2026-12-16)
 
 A read only review by a second model (Sonnet), checked against CKAN 2.11.7 source, found gaps that were all fixed in `index.md` at the engineer's direction:

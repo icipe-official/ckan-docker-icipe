@@ -7,7 +7,8 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] Private window, open an upload's `/download/<file>` URL → challenge page, the widget shows "Verifying…", the file downloads with no click, then the page says "Your download has started" with a "Download again" link → AC-2
 - [ ] Challenge page shows the icipe logo, the resource name, no site header or menus, no "CKAN" anywhere → AC-13
 - [ ] JavaScript off, open the download URL → message that the download needs JavaScript or a login → AC-13
-- [ ] Block the pass cookie (or block cookies for the site) → after one reload the page says "Cookies are required", no reload loop → AC-13
+- [ ] Block the pass cookie (or block cookies for the site) → after the solve, the HEAD probe gets 403 and the page says "Cookies are required" with no reload at all (the network tab shows the POST, one HEAD, no second GET) → AC-13
+- [ ] Private window, resource page with three previews of one resource → all three appear; none shows "Cookies are required" (the iframes don't share a reload flag) → AC-9
 - [ ] Click "Log in to skip this check" on `/fr/dataset/.../download/<non ASCII name>.csv`, log in → back on the same `/fr/` URL and the file downloads → AC-13
 - [ ] Private window, resource page of an image, a text file and a PDF → each preview appears with no click; each view solves on its own (one `pass issued` log line per view); downloading that file afterwards needs no second solve → AC-9
 - [ ] Private window, the image and PDF views show inside iframes (not inline) → AC-9
