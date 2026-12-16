@@ -12,7 +12,7 @@
 (function () {
   "use strict";
 
-  // A sessionStorage flag counts as "we just reloaded" only this long, so an
+  // The CSRF retry flag counts as "we just reloaded" only this long, so an
   // old flag never blocks a later visit.
   var FLAG_MAX_AGE_MS = 30000;
   // When the reload hands back a file, the page stays put; say so after this.
@@ -35,6 +35,35 @@
     } catch (e) {
       return false; // storage blocked: callers must not loop
     }
+  }
+
+  function clearFlag(name) {
+    try {
+      window.sessionStorage.removeItem(name);
+    } catch (e) {
+      // storage blocked: nothing to clear
+    }
+  }
+
+  // After a pass, ask our own URL (HEAD) whether the browser now sends the
+  // pass cookie. Resolves to "ok", "cookies" (still 403) or "error".
+  // Nothing is stored, so no stale state can outlive this page.
+  function probePass() {
+    return window
+      .fetch(window.location.href, {
+        method: "HEAD",
+        credentials: "same-origin",
+        cache: "no-store",
+      })
+      .then(function (resp) {
+        if (resp.ok) {
+          return "ok";
+        }
+        return resp.status === 403 ? "cookies" : "error";
+      })
+      .catch(function () {
+        return "error";
+      });
   }
 
   // POST the solution. Resolves to "ok", "invalid", "csrf" or "error".
@@ -90,16 +119,14 @@
   // ---- Challenge page ----------------------------------------------------
 
   function initPage(root) {
-    var rid = root.getAttribute("data-resource-id");
-    var reloadFlag = "icipe_dl_reloaded:" + rid;
-    var csrfFlag = "icipe_dl_csrf:" + rid;
+    // Keyed by this page's path, not the resource: each preview iframe of
+    // one resource has its own view URL, so they never read each other's.
+    var csrfFlag = "icipe_dl_csrf:" + window.location.pathname;
     var widget = root.querySelector("altcha-widget");
     var retried = false;
     var isPreview = root.getAttribute("data-mode") === "preview";
 
-    if (navigator.cookieEnabled === false || readFlag(reloadFlag)) {
-      // We reloaded with a fresh pass and still got this page: the browser
-      // did not keep the pass cookie. Stop instead of solving again.
+    if (navigator.cookieEnabled === false) {
       if (widget) {
         widget.remove();
       }
@@ -114,19 +141,26 @@
     widget.addEventListener("verified", function (ev) {
       var payload = ev.detail && ev.detail.payload;
       requestPass(root, payload).then(function (result) {
+        if (result !== "csrf") {
+          clearFlag(csrfFlag); // the CSRF retry, if any, is over
+        }
         if (result === "ok") {
-          if (!setFlag(reloadFlag)) {
-            show(root, "cookies");
-            return;
-          }
           show(root, "loading");
-          window.location.reload();
-          if (!isPreview) {
-            // A file the browser saves leaves this page in place.
-            window.setTimeout(function () {
-              show(root, "started");
-            }, STARTED_DELAY_MS);
-          }
+          probePass().then(function (probe) {
+            if (probe !== "ok") {
+              // 403: the browser did not keep or send the pass cookie.
+              // Stop here instead of reloading into the challenge again.
+              show(root, probe === "cookies" ? "cookies" : "error");
+              return;
+            }
+            window.location.reload();
+            if (!isPreview) {
+              // A file the browser saves leaves this page in place.
+              window.setTimeout(function () {
+                show(root, "started");
+              }, STARTED_DELAY_MS);
+            }
+          });
         } else if (result === "csrf") {
           if (!readFlag(csrfFlag) && setFlag(csrfFlag)) {
             window.location.reload(); // once, for a fresh CSRF token
