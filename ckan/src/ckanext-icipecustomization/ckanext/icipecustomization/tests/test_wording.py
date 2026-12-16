@@ -45,6 +45,10 @@ pytestmark = [
     pytest.mark.ckan_config("ckan.site_title", "icipe Data Portal"),
     pytest.mark.ckan_config("ckan.site_intro_text", "Test intro."),
     pytest.mark.ckan_config("ckan.auth.create_user_via_web", "true"),
+    # Rendering /user/register needs public sign up on, which the download
+    # gate refuses to start with (spec 0004, AC-15). Turn the gate off here;
+    # the challenge page gets its own leak check with the gate on.
+    pytest.mark.ckan_config("ckanext.icipe.download_gate.enabled", "false"),
     pytest.mark.usefixtures("with_plugins"),
 ]
 

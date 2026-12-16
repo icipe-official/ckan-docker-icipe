@@ -16,7 +16,11 @@ classifiers = [
 ]
 
 keywords = [ "CKAN", ]
-dependencies = []
+dependencies = [
+    # Download gate puzzle (docs/specs/0004). Production installs only this
+    # list (pip install -e), never requirements.txt.
+    "altcha==2.6.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/ICIPE/ckanext-icipecustomization"

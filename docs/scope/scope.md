@@ -42,9 +42,9 @@ Spec: [0004](../specs/0004-challenge-file-downloads/index.md) · code in `ckan/s
 
 - [x] Design it (spec)
 - [ ] Build it: /develop challenge before file downloads
-  - [ ] Config, startup guards and a thin 403 gate for anonymous upload downloads (AC-1, AC-6, AC-7, AC-8, AC-10, AC-11, AC-15, AC-16)
-  - [ ] ALTCHA puzzle, passes in Redis and the challenge page (AC-2, AC-3, AC-4, AC-5, AC-12, AC-13, AC-17)
-  - [ ] Previews solve in the background (AC-9)
+  - [x] Config, startup guards and a thin 403 gate for anonymous upload downloads (AC-1, AC-6, AC-7, AC-8, AC-10, AC-11, AC-15, AC-16)
+  - [x] ALTCHA puzzle, passes in Redis and the challenge page (AC-2, AC-3, AC-4, AC-5, AC-12, AC-13, AC-17); difficulty not yet tuned on a phone
+  - [x] Previews solve in the background (AC-9); built as view pages that solve themselves, not data-src iframes, spec text owes an update
   - [ ] Local check behind nginx, host proxy check, deploy and production sweep (AC-14)
 - [ ] Verify it: /check verify challenge before file downloads
 - [ ] Review it: /check review challenge before file downloads

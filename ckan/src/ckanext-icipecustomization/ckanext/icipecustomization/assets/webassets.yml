@@ -3,3 +3,11 @@ icipecustomization-css:
   output: ckanext-icipecustomization/%(version)s-icipecustomization.css
   contents:
     - style.css
+
+# Download gate (docs/specs/0004): the vendored ALTCHA widget plus the page
+# script. Fingerprinted output, so cached copies never go stale.
+icipe-download-gate-js:
+  output: ckanext-icipecustomization/%(version)s-icipe-download-gate.js
+  contents:
+    - vendor/altcha/altcha.min.js
+    - download_gate.js

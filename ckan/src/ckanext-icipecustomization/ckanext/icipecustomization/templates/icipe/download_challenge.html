@@ -1,0 +1,77 @@
+{#
+  Download gate challenge page (docs/specs/0004). Standalone on purpose:
+  no page.html, no header or menus. Served with status 403 to visitors who
+  are not logged in and hold no pass for this resource.
+
+  mode           - "download" (a download URL) or "preview" (a view page,
+                   usually inside the resource page's preview iframe)
+  resource_name, resource_id, page_url (this page, reloaded after a pass),
+  challenge_url, pass_url, login_url
+#}
+{% asset 'icipecustomization/icipe-download-gate-js' %}
+{% set preview = mode == 'preview' %}
+<!DOCTYPE html>
+<html lang="{{ h.lang() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ _('Checking your browser') }} · {{ resource_name }}</title>
+  <link rel="icon" href="{{ h.url_for_static('/icipe-logo-monochrome.png') }}">
+  <style>
+    :root { --icipe-green: #166b45; --icipe-forest: #104831; --icipe-sand: #f5f2e8; --icipe-ink: #19352b; }
+    body { margin: 0; color: var(--icipe-ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .icipe-gate a { color: var(--icipe-green); }
+    .icipe-gate__file { font-weight: 600; word-break: break-word; }
+    .icipe-gate__note { font-size: .9rem; }
+    /* Only our own state blocks: the widget uses [hidden] inside itself. */
+    .icipe-gate [data-icipe-state][hidden] { display: none; }
+    .icipe-gate--download { max-width: 30rem; margin: 1.5rem; padding: 2rem; background: #fff; border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+    body.icipe-gate-body--download { min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: var(--icipe-sand); }
+    .icipe-gate__logo { display: block; height: 48px; margin-bottom: 1.25rem; }
+    .icipe-gate h1 { font-size: 1.25rem; margin: 0 0 .5rem; color: var(--icipe-forest); }
+    .icipe-gate__widget { margin: 1.25rem 0; }
+    .icipe-gate--preview { padding: 1rem; }
+  </style>
+</head>
+<body class="icipe-gate-body--{{ mode }}">
+  <main class="icipe-gate icipe-gate--{{ mode }}"
+        data-icipe-dl-gate="page"
+        data-mode="{{ mode }}"
+        data-resource-id="{{ resource_id }}"
+        data-pass-url="{{ pass_url }}"
+        data-csrf-token="{{ csrf_token() }}">
+    {% if preview %}
+      <noscript>
+        <p><strong>{{ _('This preview needs JavaScript turned on, or you can log in to see it without the check.') }}</strong></p>
+      </noscript>
+      <p data-icipe-state="solving" hidden>{{ _('Loading the preview…') }}</p>
+      <div class="icipe-gate__widget" hidden>
+        <altcha-widget challenge="{{ challenge_url }}" auto="onload" display="invisible"></altcha-widget>
+      </div>
+    {% else %}
+      <img class="icipe-gate__logo" src="{{ h.url_for_static('/icipe-logo-monochrome.png') }}" alt="icipe">
+      <h1>{{ _('One quick check before your download') }}</h1>
+      <p>{{ _('File:') }} <span class="icipe-gate__file">{{ resource_name }}</span></p>
+      <p>{{ _('Your browser solves a short puzzle to show it is not an automated download tool. It usually takes a second or two, with no click needed.') }}</p>
+      <noscript>
+        <p><strong>{{ _('This download needs JavaScript turned on, or you can log in to download without the check.') }}</strong></p>
+      </noscript>
+      <div data-icipe-state="solving" hidden>
+        <div class="icipe-gate__widget">
+          <altcha-widget challenge="{{ challenge_url }}" auto="onload" hidelogo></altcha-widget>
+        </div>
+      </div>
+      <p data-icipe-state="loading" hidden>{{ _('Check passed. Your download is starting…') }}</p>
+      <p data-icipe-state="started" hidden>{{ _('Your download has started.') }} <a href="{{ page_url }}">{{ _('Download again') }}</a></p>
+    {% endif %}
+    <p data-icipe-state="cookies" hidden><strong>{{ _('Cookies are required.') }}</strong> {{ _('Your browser did not keep the pass from the check. Allow cookies for this site and') }} <a href="{{ page_url }}">{{ _('try again') }}</a>{{ _(', or log in.') }}</p>
+    <p data-icipe-state="error" hidden><strong>{{ _('The check did not work.') }}</strong> <a href="{{ page_url }}">{{ _('Try again') }}</a></p>
+
+    <p class="icipe-gate__note"><a href="{{ login_url }}" target="_top">{{ _('Log in to skip this check') }}</a></p>
+  </main>
+  {{ h.render_assets('script') }}
+</body>
+</html>

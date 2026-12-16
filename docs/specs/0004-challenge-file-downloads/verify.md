@@ -1,0 +1,65 @@
+# Verify: Challenge before file downloads · spec 0004 · updated 2026-12-16
+_Steps derived from spec 0004 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones._
+
+Set up first (dev): a public project with an uploaded file (A), a second upload (B), an external link resource, a private project with an upload, a deleted upload, and uploads with image, text and PDF views. A sysadmin token, a plain user token, and a user you can set to `deleted`.
+
+## UI / manual
+- [ ] Private window, open an upload's `/download/<file>` URL → challenge page, the widget shows "Verifying…", the file downloads with no click, then the page says "Your download has started" with a "Download again" link → AC-2
+- [ ] Challenge page shows the icipe logo, the resource name, no site header or menus, no "CKAN" anywhere → AC-13
+- [ ] JavaScript off, open the download URL → message that the download needs JavaScript or a login → AC-13
+- [ ] Block the pass cookie (or block cookies for the site) → after one reload the page says "Cookies are required", no reload loop → AC-13
+- [ ] Click "Log in to skip this check" on `/fr/dataset/.../download/<non ASCII name>.csv`, log in → back on the same `/fr/` URL and the file downloads → AC-13
+- [ ] Private window, resource page of an image, a text file and a PDF → each preview appears with no click; downloading that file afterwards needs no second solve → AC-9
+- [ ] Fresh private window, open a view's Fullscreen URL directly → short "Loading the preview…", then the preview → AC-9
+- [ ] JavaScript off, resource page with a preview → the preview area says the preview needs JavaScript or a login → AC-9
+- [ ] With a preview open, delete the pass (cookie or Redis key), reload the preview iframe → it solves again once and shows the preview → AC-9
+- [ ] Logged in, resource page of an image or PDF → CKAN's normal inline view, no challenge → AC-6, AC-9
+- [ ] Through the local production compose (`https://localhost:8443`), the pass POST works from a normal browser; with `Referrer-Policy: no-referrer` the page reloads once then shows an error, never loops → AC-13
+
+## Commands
+- [ ] `curl -i` an upload's `/download`, `/download/<file>` and `/fr/dataset/.../download/<file>` → 403, challenge HTML, final `Cache-Control: no-store, private` (no `public`, no `max-age`) → AC-1
+- [ ] `curl -I` the same URL → 403, `Cache-Control: no-store, private` → AC-1
+- [ ] `curl -f -o x <download URL>` → exit code 22; `wget <download URL>` → no file saved → AC-1
+- [ ] With a pass for A, `curl` B with the same cookie → 403 → AC-3
+- [ ] With a pass: full GET (200), `curl -r 0-99` (206, 100 bytes), HEAD (200), each `Cache-Control: no-store, private` → AC-4
+- [ ] Set `CKANEXT__ICIPE__DOWNLOAD_GATE__PASS_TTL=60`, recreate, earn a pass, wait 70 s → next request 403; the pass key TTL never grows on use (`redis-cli TTL icipe:dlgate:pass:<token>:<rid>` only falls) → AC-4
+- [ ] POST the same solution twice (second 400), A's solution to B (400), garbage (400) → every body exactly `{"error": "invalid"}`, no `icipe_dl_pass` in `Set-Cookie` → AC-5
+- [ ] `curl -H "Authorization: <sysadmin token>"` and `<plain user token>` → file 200; `Authorization: made-up` → 403 challenge; random `ckan` session cookie → 403 challenge → AC-6
+- [ ] Set a user to `deleted` (`user_delete`), use their token → 403 challenge → AC-6
+- [ ] Anonymous: upload in a private project → CKAN's 403, no challenge, no resource name; deleted resource → 404; unknown id → 404; `download-challenge` for the private one → 404 → AC-7
+- [ ] Earn a pass, make the project private, request the file with the pass → CKAN's 403, no file → AC-7
+- [ ] External link resource `/download` → 302 to the link; `resource_show`, `package_show`, `status_show` unchanged; resource and project pages 200 → AC-8
+- [ ] Start with `CKANEXT__ICIPE__DOWNLOAD_GATE__SECRET` unset, `short`, `PASS_TTL=0`, `PASS_TTL=abc`, `DIFFICULTY=0` (`docker compose -f docker-compose.dev.yml exec -e ... ckan-dev ckan user list`) → each refuses with an error naming the setting → AC-10
+- [ ] `bin/compose stop redis` → anonymous download, `download-challenge`, and a `download-pass` POST with a valid CSRF token → 503, `no-store, private`; token download → 200 → AC-10
+- [ ] `bin/compose pause redis` → anonymous download answers 503 in about 1 s (`curl -w %{time_total}`) → AC-10
+- [ ] `CKANEXT__ICIPE__DOWNLOAD_GATE__ENABLED=false`, recreate → anonymous download gets the file; startup log has the `icipe download gate: the download gate is OFF` WARNING → AC-11
+- [ ] After the steps above, `bin/compose logs ckan-dev | grep 'icipe download gate:'` → INFO `pass issued` and WARNING `rejected solution, reason=...` lines with resource id and IP; no payloads, tokens or secret → AC-12
+- [ ] `CKAN__AUTH__CREATE_USER_VIA_WEB=true`, then `CKAN__AUTH__CREATE_USER_VIA_API=true` → CKAN refuses to start with the account creation message pointing at spec 0004 → AC-15
+- [ ] Earn a pass via the URL with the project name, download via the URL with the project id (and the reverse) → 200 both; POST a valid solution to `download-pass` under another project's id → 404 → AC-16
+- [ ] `curl --cookie icipe_dl_pass=<43 made up chars>` download → 403; solve with that cookie → response sets a different token → AC-17
+- [ ] Production, after deploy: anonymous `curl -i` to a real upload on `https://data.icipe.org/dataset/...` and `/fr/dataset/...`, twice each → 403 and challenge HTML every time, not nginx's error page or a cached copy; a browser gets the file after the solve; a logged in browser gets it directly → AC-14
+
+## Value sourcing
+- [ ] Endpoint match: a non download endpoint under `/dataset/` (resource page) is never gated; both `resource.download` and `dataset_resource.download` are → value: endpoint name
+- [ ] Login: a session and a token of an `active` user skip; `deleted` or `pending` users do not → value: user identity and state
+- [ ] Access check: uses the visitor's own context, so a private resource answers as CKAN does → value: allowed / 403 / 404
+- [ ] Canonical id: Redis keys and challenge data hold `rsc['id']` even when the URL uses the project name → value: resource id
+- [ ] Project match: `download-pass` under the wrong project id → 404 → value: project id match
+- [ ] Upload or link: link resources are never gated → value: `url_type`
+- [ ] Pass check: only `icipe:dlgate:pass:<token>:<rid>` decides → value: pass key exists
+- [ ] Token reuse: a cookie token is reused only if `icipe:dlgate:tok:<token>` exists; otherwise a new one → value: token
+- [ ] Challenge: signed with the secret, expires in 10 minutes, `data.rid` = this resource, `cost` = difficulty → value: ALTCHA challenge
+- [ ] Verify: expired, bad signature, wrong solution, other resource and reused all give the same 400 → value: verified or not
+- [ ] Pass lifetime: cookie `Max-Age` and Redis TTL equal `pass_ttl` → value: seconds
+- [ ] Cookie `Secure`: present when `ckan.site_url` is https (local production compose, production), absent on `http://localhost:5000` → value: on/off
+- [ ] Redis client: 1 s timeouts (paused Redis answers in about 1 s) → value: client
+- [ ] Log IP: behind nginx it is the `X-Real-IP` value; on dev it is `request.remote_addr` → value: IP string
+- [ ] Resource name: a resource with an empty name shows the filename from the URL, else its id → value: text
+- [ ] Login return path: keeps the locale prefix and a non ASCII filename → value: path
+- [ ] CSRF token: a POST without `X-CSRFToken` gets CKAN's HTML 400, not the JSON one → value: token
+- [ ] Difficulty: a mid range phone solves in about 2 s or less at the chosen value → value: cost
+- [ ] On/off: unset means on → value: bool
+- [ ] Account creation guard: both settings checked → value: bools
+
+## Acceptance-criteria coverage
+- AC-1 … curl forms, HEAD, curl -f, wget · AC-2 … private window download · AC-3 … pass for A on B · AC-4 … repeat, Range, HEAD, expiry · AC-5 … reuse, cross resource, garbage · AC-6 … tokens, session, fake creds, deleted user · AC-7 … private, deleted, unknown, pass then private · AC-8 … link redirect, API, pages · AC-9 … previews, Fullscreen, no JS, re solve, logged in inline · AC-10 … startup refusals, Redis stopped and paused · AC-11 … off switch · AC-12 … log lines · AC-13 … page content, no JS, cookies, login round trip, CSRF behind nginx · AC-14 … production sweep · AC-15 … account creation guard · AC-16 … URL forms, project mismatch · AC-17 … made up token
