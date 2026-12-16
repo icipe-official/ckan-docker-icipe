@@ -16,6 +16,7 @@ database, never your dev data (same command as test_wording.py):
     bin/compose exec ckan-dev bash -c 'cd /srv/app/src_extensions/ckanext-icipecustomization && CKAN_SQLALCHEMY_URL=${CKAN_SQLALCHEMY_URL%/*}/ckan_test CKAN_SITE_ID=ckan_test CKAN_REDIS_URL=redis://redis:6379/2 python -m pytest --ckan-ini=test.ini ckanext/icipecustomization/tests'
 """
 import logging
+import os
 import re
 import time
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -613,6 +614,60 @@ def test_full_flow_through_a_view_page(app, portal):
     assert res.status_code == 200 and res.data == PNG
     res = client.get(dl(portal, "image"), headers={"Range": "bytes=0-7"})
     assert res.status_code == 206 and res.data == PNG[:8]
+
+
+# -- the pass probe (AC-9) --------------------------------------------------
+# After a pass, download_gate.js sends HEAD to its own URL and reloads only
+# on 200; a 403 means the browser did not send the pass cookie. These lock
+# in the server answers that probe relies on, and that no stored reload flag
+# came back (it blocked sibling preview iframes).
+
+GATE_JS = os.path.join(os.path.dirname(dg.__file__), "assets",
+                       "download_gate.js")
+
+
+def test_gate_script_has_no_reload_flag():
+    """covers: AC-9. The HEAD probe replaced the icipe_dl_reloaded flag."""
+    with open(GATE_JS, encoding="utf-8") as f:
+        script = f.read()
+    assert "icipe_dl_reloaded" not in script
+
+
+def probe_url(p, which):
+    """The URL the script probes: its own page (location.href)."""
+    return view_url(p) if which == "view" else dl(p, "image",
+                                                  filename="pic.png")
+
+
+@pytest.mark.parametrize("which", ["view", "download"])
+def test_probe_head_is_403_without_a_pass(app, portal, which):
+    """covers: AC-9"""
+    res = app.test_client().head(probe_url(portal, which))
+    assert res.status_code == 403
+    assert res.headers["Cache-Control"] == NO_STORE
+
+
+@pytest.mark.parametrize("which", ["view", "download"])
+def test_probe_head_is_200_with_a_pass(app, portal, which):
+    """covers: AC-9. The answer that lets the script reload."""
+    client = app.test_client()
+    assert earn_pass(client, probe_url(portal, which)).status_code == 204
+    res = client.head(probe_url(portal, which))
+    assert res.status_code == 200
+    assert res.headers["Cache-Control"] == NO_STORE
+
+
+@pytest.mark.parametrize("which", ["view", "download"])
+def test_probe_head_is_403_when_the_pass_key_is_gone(app, portal, which):
+    """covers: AC-9. The cookie is still sent, but its Redis key was
+    deleted: the probe must see 403, not a stale 200."""
+    client = app.test_client()
+    token = pass_cookie(earn_pass(client, probe_url(portal, which)))
+    assert token
+    dg.get_redis().delete(dg._pass_key(token, portal["image"]["id"]))
+    res = client.head(probe_url(portal, which))
+    assert res.status_code == 403
+    assert res.headers["Cache-Control"] == NO_STORE
 
 
 def test_resource_page_frames_upload_views_for_visitors(app, portal):
