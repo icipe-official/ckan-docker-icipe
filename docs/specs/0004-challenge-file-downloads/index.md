@@ -1,7 +1,7 @@
 # 0004. Challenge before uploaded file downloads
 
 **Date**: 2026-12-16
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

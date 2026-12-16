@@ -7,7 +7,7 @@ Coarse list of what to build. `/scope` owns this file; `/architect` and `/develo
 | Feature | Status | Spec |
 |---|---|---|
 | icipe wording across the portal | done | [0002](../specs/0002-portal-wording-icipe-terms/index.md) |
-| Challenge before file downloads | in-progress | [0004](../specs/0004-challenge-file-downloads/index.md) |
+| Challenge before file downloads | done | [0004](../specs/0004-challenge-file-downloads/index.md) |
 | icipe terms in the visitor's language | paused | [0003](../specs/0003-icipe-terms-translated/index.md) |
 | Schema text in the visitor's language | planned |  |
 | Platform form placeholder | planned |  |
@@ -32,7 +32,7 @@ Spec: [0002](../specs/0002-portal-wording-icipe-terms/index.md) · from spec 000
 - [x] Review it: /check review icipe wording across the portal (approve with nits, [docs/reviews/2026-12-15-master.md](../reviews/2026-12-15-master.md))
 - [x] Test it: /test icipe wording across the portal
 
-## Challenge before file downloads · in-progress
+## Challenge before file downloads · done
 
 Ask visitors to pass a quick bot challenge (reCAPTCHA or similar) before they download a file stored on the portal, so bots and scrapers stop pulling large files. Real people pass quickly. Adapted from an existing implementation in another project, which you share at design time. Only uploaded files (the `/download/` route) are covered. External links and the API (including resource URLs returned by `package_show` and `resource_show`) are not protected; the spec should say so plainly so nobody assumes otherwise. Related: spec 0001 already runs Anubis in front of filtered searches.
 
@@ -43,11 +43,11 @@ Spec: [0004](../specs/0004-challenge-file-downloads/index.md) · code in `ckan/s
 - [x] Design it (spec)
 - [x] Build it: /develop challenge before file downloads
   - [x] Config, startup guards and a thin 403 gate for anonymous upload downloads (AC-1, AC-6, AC-7, AC-8, AC-10, AC-11, AC-15, AC-16)
-  - [x] ALTCHA puzzle, passes in Redis and the challenge page (AC-2, AC-3, AC-4, AC-5, AC-12, AC-13, AC-17); difficulty not yet tuned on a phone
-  - [x] Previews solve in the background (AC-9); built as view pages that solve themselves, not data-src iframes, spec text owes an update
+  - [x] ALTCHA puzzle, passes in Redis and the challenge page (AC-2, AC-3, AC-4, AC-5, AC-12, AC-13, AC-17); a phone solves in about 2 s at difficulty 5000, recorded in the spec
+  - [x] Previews solve in the background (AC-9); built as view pages that solve themselves, as the spec describes since e4a28cd
   - [x] Local check behind nginx, host proxy check, deploy and production sweep (AC-14): deployed 1c65d76 on 2026-12-16, host proxy needed no change, production sweep PASS
-- [ ] Verify it: /check verify challenge before file downloads
-- [x] Review it: /check review challenge before file downloads (changes requested, [docs/reviews/2026-12-16-master-download-gate.md](../reviews/2026-12-16-master-download-gate.md))
+- [x] Verify it: /check verify challenge before file downloads
+- [x] Review it: /check review challenge before file downloads (changes requested, [docs/reviews/2026-12-16-master-download-gate.md](../reviews/2026-12-16-master-download-gate.md); all findings fixed in 1c65d76 and confirmed by verify, except the secret line for `docs/local-development.md`, which /sync adds)
 - [x] Test it: /test challenge before file downloads
 
 ## icipe terms in the visitor's language · paused
