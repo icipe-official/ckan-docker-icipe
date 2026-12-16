@@ -6,17 +6,17 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 ## UI / manual
 - [ ] Private window, open an upload's `/download/<file>` URL → challenge page, the widget shows "Verifying…", the file downloads with no click, then the page says "Your download has started" with a "Download again" link → AC-2
 - [ ] Challenge page shows the icipe logo, the resource name, no site header or menus, no "CKAN" anywhere → AC-13
-- [ ] JavaScript off, open the download URL → message that the download needs JavaScript or a login → AC-13
-- [ ] Block the pass cookie (or block cookies for the site) → after the solve, the HEAD probe gets 403 and the page says "Cookies are required" with no reload at all (the network tab shows the POST, one HEAD, no second GET) → AC-13
-- [ ] Private window, resource page with three previews of one resource → all three appear; none shows "Cookies are required" (the iframes don't share a reload flag) → AC-9
+- [x] JavaScript off, open the download URL → message that the download needs JavaScript or a login → AC-13 · ✓ 2026-12-16: 403 page shows the "needs JavaScript" message and the login link
+- [x] Block the pass cookie (or block cookies for the site) → after the solve, the HEAD probe gets 403 and the page says "Cookies are required" with no reload at all (the network tab shows the POST, one HEAD, no second GET) → AC-13 · ✓ 2026-12-16: download and preview pages: GET 403, one POST 204, one HEAD 403, no second GET, "Cookies are required"; Firefox with all cookies off shows it before any solve
+- [x] Private window, resource page with three previews of one resource → all three appear; none shows "Cookies are required" (the iframes don't share a reload flag) → AC-9 · ✓ 2026-12-16: CKAN shows one view per page, so a same site page on `localhost:8765` framed all three views: all show the image, 3 `pass issued` lines; clicking the three view tabs on the real page solves once
 - [ ] Click "Log in to skip this check" on `/fr/dataset/.../download/<non ASCII name>.csv`, log in → back on the same `/fr/` URL and the file downloads → AC-13
 - [ ] Private window, resource page of an image, a text file and a PDF → each preview appears with no click; each view solves on its own (one `pass issued` log line per view); downloading that file afterwards needs no second solve → AC-9
 - [ ] Private window, the image and PDF views show inside iframes (not inline) → AC-9
 - [ ] Fresh private window, open a view's Fullscreen URL directly → short "Loading the preview…", then the preview → AC-9
-- [ ] JavaScript off, resource page with a preview → the preview area says the preview needs JavaScript or a login → AC-9
-- [ ] With a preview open, delete the pass (cookie or Redis key), reload the preview iframe → it solves again by itself and shows the preview → AC-9
-- [ ] Paste a view's Embed code into a page served from another origin (for example `python3 -m http.server` on another port), open it in a private window → the frame shows the cookies or error message with the login link, never the file, no reload loop → AC-9
-- [ ] Logged in, resource page of an image or PDF → CKAN's normal inline view, no challenge → AC-6, AC-9
+- [x] JavaScript off, resource page with a preview → the preview area says the preview needs JavaScript or a login → AC-9 · ✓ 2026-12-16: outer preview area and the iframe both show the message
+- [x] With a preview open, delete the pass (cookie or Redis key), reload the preview iframe → it solves again by itself and shows the preview → AC-9 · ✓ 2026-12-16: Redis key deleted 1.9 s and 33.7 s after the solve, and the cookie deleted: each reload ran challenge, POST 204, HEAD 200, GET 200, one `pass issued` line
+- [x] Paste a view's Embed code into a page served from a different site, not just another port (CKAN on `localhost`, the page on `127.0.0.1`, for example `python3 -m http.server 8765` opened as `http://127.0.0.1:8765/`; `localhost` on another port is the same site and still gets the cookies), open it in a private window → the frame shows the cookies or error message with the login link, never the file, no reload loop → AC-9 · ✓ 2026-12-16: CSRF 400, one reload, CSRF 400, then "The check did not work" with the login link (`target=_top`); still 2 view GETs after 5 s more; no file
+- [x] Logged in, resource page of an image or PDF → CKAN's normal inline view, no challenge → AC-6, AC-9 · ✓ 2026-12-16: image inline as CKAN's `<img>` (200), PDF view loads the file (200), no gate log lines
 - [ ] Through the local production compose (`https://localhost:8443`), the pass POST works from a normal browser; with `Referrer-Policy: no-referrer` the page reloads once then shows an error, never loops → AC-13
 
 ## Commands
@@ -34,7 +34,7 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] Earn a pass, make the project private, request the file with the pass → CKAN's 403, no file → AC-7
 - [ ] External link resource `/download` → 302 to the link; `resource_show`, `package_show`, `status_show` unchanged; resource and project pages 200 → AC-8
 - [ ] Start with `CKANEXT__ICIPE__DOWNLOAD_GATE__SECRET` unset, `short`, `PASS_TTL=0`, `PASS_TTL=abc`, `DIFFICULTY=0` (`docker compose -f docker-compose.dev.yml exec -e ... ckan-dev ckan user list`) → each refuses with an error naming the setting → AC-10
-- [ ] `bin/compose stop redis` → anonymous download, `download-challenge`, and a `download-pass` POST with a valid CSRF token → 503, `no-store, private`; token download → 200 → AC-10
+- [x] `bin/compose stop redis` → anonymous download, `download-challenge`, and a `download-pass` POST with a valid CSRF token → 503, `no-store, private`; token download → 200 → AC-10 · ✓ 2026-12-16: all 503 with `no-store, private` (also the view page, and the preview iframe shows the unavailable message); token download 200
 - [ ] `bin/compose pause redis` → anonymous download answers 503 in about 1 s (`curl -w %{time_total}`) → AC-10
 - [ ] `CKANEXT__ICIPE__DOWNLOAD_GATE__ENABLED=false`, recreate → anonymous download gets the file; startup log has the `icipe download gate: the download gate is OFF` WARNING → AC-11
 - [ ] After the steps above, `bin/compose logs ckan-dev | grep 'icipe download gate:'` → INFO `pass issued` and WARNING `rejected solution, reason=...` lines with resource id and IP; no payloads, tokens or secret → AC-12
