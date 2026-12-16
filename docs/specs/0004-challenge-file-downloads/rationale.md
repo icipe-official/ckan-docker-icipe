@@ -137,6 +137,8 @@ A read only review by a second model (Sonnet), checked against CKAN 2.11.7 sourc
 
 The engineer widened the host proxy check (locale prefixed `/dataset/` routing, caching of `private` or `no-store` responses, error interception) into deploy step 6. One finding was left as it is on purpose: the gate repeats the view's `resource_show` and `package_show` on every request. Skipping them for pass holders would weaken the rule that CKAN's access check always runs first, and the cost is small.
 
+The code review of 2026-12-16 ([docs/reviews/2026-12-16-master-download-gate.md](../../reviews/2026-12-16-master-download-gate.md)) found that answers to exempt users (logged in or token) kept CKAN's `public` cache header, which a proxy caching `/fr/dataset/` could have served to anonymous visitors. Two fixes were possible: mark every gated upload answer `no-store, private`, exempt users included, or rely on the host proxy never caching locale paths. The first was chosen (commit `1c65d76`), because it holds whatever the host config does; the deploy check then showed the host proxy does not cache `/fr/dataset/` either, so both layers now protect it. The cost is that logged in downloads are never cached by a proxy and pay the two lookups, which is small. The same fix made a missing Redis URL a 503 and quoted the login return path.
+
 ## References
 
 **Project sources** (in this repo):

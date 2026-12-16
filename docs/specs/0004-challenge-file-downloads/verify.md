@@ -28,7 +28,7 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] With a pass: full GET (200), `curl -r 0-99` (206, 100 bytes), HEAD (200), each `Cache-Control: no-store, private` → AC-4
 - [ ] Set `CKANEXT__ICIPE__DOWNLOAD_GATE__PASS_TTL=60`, recreate, earn a pass, wait 70 s → next request 403; the pass key TTL never grows on use (`redis-cli TTL icipe:dlgate:pass:<token>:<rid>` only falls) → AC-4
 - [ ] POST the same solution twice (second 400), A's solution to B (400), garbage (400) → every body exactly `{"error": "invalid"}`, no `icipe_dl_pass` in `Set-Cookie` → AC-5
-- [ ] `curl -H "Authorization: <sysadmin token>"` and `<plain user token>` → file 200; `Authorization: made-up` → 403 challenge; random `ckan` session cookie → 403 challenge → AC-6
+- [ ] `curl -i -H "Authorization: <sysadmin token>"` and `<plain user token>` on `/dataset/...` and `/fr/dataset/...` → file 200 with `Cache-Control: no-store, private`; `Authorization: made-up` → 403 challenge; random `ckan` session cookie → 403 challenge → AC-6
 - [ ] Set a user to `deleted` (`user_delete`), use their token → 403 challenge → AC-6
 - [ ] Anonymous: upload in a private project → CKAN's 403, no challenge, no resource name; deleted resource → 404; unknown id → 404; `download-challenge` for the private one → 404 → AC-7
 - [ ] Earn a pass, make the project private, request the file with the pass → CKAN's 403, no file → AC-7
@@ -68,7 +68,7 @@ Set up first (dev): a public project with an uploaded file (A), a second upload 
 - [ ] Resource name: a resource with an empty name shows the filename from the URL, else its id → value: text
 - [ ] Login return path: keeps the locale prefix and a non ASCII filename → value: path
 - [ ] CSRF token: a POST without `X-CSRFToken` gets CKAN's HTML 400, not the JSON one → value: token
-- [ ] Difficulty: a mid range phone solves in about 2 s or less at the chosen value → value: cost
+- [x] Difficulty: a mid range phone solves in about 2 s or less at the chosen value → value: cost · ✓ 2026-12-16: about 2 s at difficulty 5000, default kept
 - [ ] On/off: unset means on → value: bool
 - [ ] Account creation guard: both settings checked → value: bools
 
