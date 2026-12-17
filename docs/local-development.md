@@ -23,9 +23,12 @@ sed -i "s|^CKAN___BEAKER__SESSION__SECRET=.*|CKAN___BEAKER__SESSION__SECRET=$(op
 JWT=$(openssl rand -hex 32)
 sed -i "s|^CKAN___API_TOKEN__JWT__ENCODE__SECRET=.*|CKAN___API_TOKEN__JWT__ENCODE__SECRET=string:$JWT|" .env
 sed -i "s|^CKAN___API_TOKEN__JWT__DECODE__SECRET=.*|CKAN___API_TOKEN__JWT__DECODE__SECRET=string:$JWT|" .env
+sed -i "s|^CKANEXT__ICIPE__DOWNLOAD_GATE__SECRET=.*|CKANEXT__ICIPE__DOWNLOAD_GATE__SECRET=$(openssl rand -hex 32)|" .env
 ```
 
 The encode and decode secrets must match.
+
+The download gate secret is required ([spec 0004](specs/0004-challenge-file-downloads/index.md)): CKAN refuses to start without it, and so does every `bin/ckan` command. If your `.env` predates the gate, add the `CKANEXT__ICIPE__DOWNLOAD_GATE__SECRET=` line from `.env.example` first, then run the `sed` line above. The other gate settings (`__ENABLED`, `__PASS_TTL`, `__DIFFICULTY`) are optional; `.env.example` explains each one.
 
 Site: <http://localhost:5000>. Login: `ckan_admin` / `test1234`
 
@@ -97,10 +100,12 @@ bin/ckan db upgrade                # apply DB migrations after an upgrade
 | Datasets exist but are missing from search | `bin/ckan search-index rebuild` |
 | Port 5000 already in use | Change `CKAN_PORT_HOST` and `CKAN_SITE_URL` in `.env`, then `bin/compose up -d` |
 | A `.env` change has no effect | Use `bin/compose up -d ckan-dev`, not `bin/restart` |
+| CKAN will not start, log shows `Download gate configuration is invalid` | Set `CKANEXT__ICIPE__DOWNLOAD_GATE__SECRET` in `.env` (`openssl rand -hex 32`), then `bin/compose up -d ckan-dev`. The message names any other bad setting. |
+| File downloads answer 503 when you are not logged in | The download gate cannot reach Redis. Check `bin/compose ps redis` and `CKAN_REDIS_URL` in `.env`. |
 | Site title shows "CKAN" | Use `CKAN__SITE_TITLE` (two underscores). Three underscores (`CKAN___`) sets a key without the `ckan.` prefix, which CKAN ignores. |
 
 ## Notes
 
 - `.env` is git-ignored. Never commit it.
-- Envvars naming: `CKAN__X__Y` becomes `ckan.x.y`; `CKAN___X__Y` becomes `x.y`. Use three underscores only for keys that really have no `ckan.` prefix, such as `beaker.session.secret` and `api_token.jwt.*`.
+- Envvars naming: `CKAN__X__Y` becomes `ckan.x.y`; `CKAN___X__Y` becomes `x.y`. Use three underscores only for keys that really have no `ckan.` prefix, such as `beaker.session.secret` and `api_token.jwt.*`. `CKANEXT__X__Y` becomes `ckanext.x.y` (the download gate settings use this).
 - `clone_db.sh` copies the production Azure database into a new database on the same Azure server. It does not load data into this local setup.
